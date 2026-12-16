@@ -93,3 +93,8 @@ The check ids are `env.required`, `env.public_names`, `env.secrets`, `env.same_p
 
 - The sign-up switch is Authentication → Sign In / Providers → "Allow new users to sign up" (Supabase
   docs: https://supabase.com/docs/guides/auth/general-configuration).
+
+## 6. Later
+
+- **Update a copy**: README, "Update a copy". The database first, then the app, each **[ACCOUNT]**.
+- **Make a talk**: `docs/RUNBOOK.md`.

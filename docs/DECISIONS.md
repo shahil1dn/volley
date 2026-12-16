@@ -707,6 +707,10 @@ Zarathustra stays (OFL). The original history and the three files are kept priva
 The private `aib-volley` copy adds Switzer back in its own commit: section 01 allows self-hosting on the
 society's own site, and a private repository is not "made available to any other person".
 
+**Amendment (2026-12-16): how ADR-019 to ADR-025 got here.** They were built in the private copy first, for a talk with
+a fixed date, against the rule above. That copy's history holds fonts that may not be published, so it was never merged
+here: the work was brought over as new commits, one per feature. The rule stands for what comes next.
+
 ## ADR-017: A thank-you slide is an activity type with nothing to answer (2026-10-13)
 
 The owner asked for an optional closing slide: a warm thank-you, and for the society a QR code to its website.

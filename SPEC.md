@@ -46,9 +46,14 @@ own copy by telling an AI agent to follow `AGENTS.md`.
    sensitive in browser storage.
 3. Decks: a title plus an ordered list of activities, each configured by a form
    generated from that activity's settings schema. Decks are kept until deleted.
+3a. A signed-in host may also upload a whole session as JSON, slides included (ADR-019):
+    `scripts/talk/volley.ts` builds it from a folder of files. A session holds up to 150 items.
 4. Runs: starting a deck creates a run with a join code. The projector and control
    views are separate. Control actions: open, close, reveal, next, back, hide or
    unhide a word, freeze or unfreeze input, end.
+4a. Phone remote (ADR-019): a signed-in host's screen shows a pairing link as a QR code,
+    valid for 10 minutes. The phone that opens it controls that one session for 12 hours,
+    with no password, and nothing else. A password reset or removing the host ends it.
 5. Export after or during a run: PNG of the projector view and CSV of tallies.
 
 **Activities**
@@ -83,6 +88,9 @@ own copy by telling an AI agent to follow `AGENTS.md`.
     (one decimal) and the count for each point; for 4–6 questions the join box
     shrinks to the address and the room code, so the bars keep the height. The host sees the results live on
     the control page and in the CSV. It can be a session's first activity.
+7d. Slide (ADR-019): a title, a page of HTML up to 64 KiB and speaker notes up to 8,000
+    characters. The projector shows the page in a frame with no permissions, and only once the
+    room has reached it; the notes show on the control page only. Nothing is answered on it.
 8. **Out of scope for the first release (ADR-007):** the timed quiz, with its
    scheduled start, server-clock countdown, speed bands, nickname leaderboard
    and correct-answer reveal. It is left for later or for a community

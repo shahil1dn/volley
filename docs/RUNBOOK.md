@@ -56,6 +56,9 @@ launch pages and the previews are kept in `~/.volley`, outside the repository.
 **Keep the launch page, the phone QR code and the control page off the projector**: whoever opens the phone link
 drives the room.
 
+**If you are a coding agent:** the host runs `login` themselves, because it asks for their password. Look at the preview
+pictures before you upload. Give the phone's QR code or link to nobody but the host, and never end a session for them.
+
 ## 3. Before the day
 
 - Upload a **rehearsal room** and click through all of it on a second screen, with the phone as the remote, on the
