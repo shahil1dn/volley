@@ -181,6 +181,67 @@ test('a long join address wraps in its box, and the question and answers keep th
 	}
 });
 
+// A poll's options and "0 people have voted" once ran off the bottom of a 1920×1080 projector while people
+// voted, because that screen never shrank to fit the way a feedback form's does. So every
+// activity, waiting and with results, is measured on the two 16:9 screens a lecture room is likeliest to have: no
+// words below or beside the screen, and no box cutting off what it holds.
+test('every activity fits a 16:9 projector, while people answer and with results showing', async ({ browser }) => {
+	const options = ['Writing the CV', 'Finding roles worth applying for', 'The online tests', 'A recorded video interview', 'The assessment centre', 'Hearing nothing back for weeks'];
+	const questions = [
+		{ text: 'How useful was today overall?', scale: 'stars' },
+		{ text: 'How clear were the slides and the demos?', scale: 'words' },
+		{ text: 'How likely are you to use the CV tailoring tonight?', scale: 'ten' },
+		{ text: 'How confident do you feel about online tests now?', scale: 'stars' },
+		{ text: 'How was the pace of the session?', scale: 'words' },
+		{ text: 'How likely are you to recommend this to a friend?', scale: 'ten' },
+	];
+	const poll = (count: number) => ({ prompt: 'Which step worries you most?', options: options.slice(0, count) });
+	const screens: { name: string; itemType: string; settings: object; itemState?: string; answers?: string[]; ready: string }[] = [
+		{ name: 'word cloud, 120 words', itemType: 'word_cloud', settings: { prompt: PROMPT }, answers: WORDS_120, ready: '.cloud__word' },
+		{ name: 'poll, 4 options, voting', itemType: 'poll', settings: poll(4), ready: '[aria-label="Poll"]' },
+		{ name: 'poll, 6 options, voting', itemType: 'poll', settings: poll(6), ready: '[aria-label="Poll"]' },
+		{ name: 'poll, 6 options, results', itemType: 'poll', settings: poll(6), itemState: 'revealed', answers: options.flatMap((_, i) => Array(i + 1).fill(String(i))), ready: '.poll__row' },
+		{ name: 'feedback, 6 questions, answering', itemType: 'feedback', settings: { prompt: 'Feedback', questions }, ready: '[aria-label="Feedback form"]' },
+		{ name: 'feedback, 6 questions, results', itemType: 'feedback', settings: { prompt: 'Feedback', questions }, itemState: 'revealed', ready: '.form-result' },
+		{ name: 'Q&A, questions waiting', itemType: 'qna', settings: { prompt: 'Ask anything about applying' }, answers: ['How long should a CV be?', 'Do cover letters still matter?', 'What if I have no experience?'], ready: '.qna1__count' },
+		{ name: 'thanks', itemType: 'thanks', settings: { prompt: 'Thank you for joining us' }, ready: '.thanks' },
+	];
+	for (const screen of screens) {
+		const room = await makeRun(db, { itemType: screen.itemType, settings: screen.settings });
+		rooms.push(room);
+		for (const answer of screen.answers ?? []) {
+			await db.query('select public.submit_answer($1, $2, $3, $4, $5)', [room.code, randomUUID(), randomUUID(), answer, 'fit-all']);
+		}
+		// Answers are taken only while open, so the results go up after the votes are in.
+		if (screen.itemState) await db.query('update public.runs set item_state = $2 where id = $1', [room.runId, screen.itemState]);
+		for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+			const page = await (await browser.newContext({ baseURL: BASE, viewport: { width, height } })).newPage();
+			await page.goto(`/run/${room.code}`);
+			await expect(page.locator(screen.ready).first()).toBeVisible();
+			await page.waitForTimeout(600); // let pop-in animations and the shrink-to-fit settle
+			const layout = await page.evaluate(() => {
+				const problems: string[] = [];
+				for (const element of document.querySelectorAll<HTMLElement>('.host *')) {
+					if (element.closest('.visually-hidden')) continue;
+					const label = `${element.className || element.tagName} "${(element.textContent ?? '').trim().slice(0, 40)}"`;
+					const r = element.getBoundingClientRect();
+					const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '');
+					if (ownText && r.height > 0 && (r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5)) problems.push(`off screen: ${label}`);
+					const style = getComputedStyle(element);
+					const clips = [style.overflowX, style.overflowY].some((value) => value !== 'visible');
+					if (clips && (element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1)) problems.push(`cut off inside: ${label}`);
+				}
+				return { problems, pageScrolls: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth };
+			});
+			const at = `${screen.name} at ${width}×${height}`;
+			expect.soft(layout.problems, at).toEqual([]);
+			expect.soft(layout.pageScrolls, at).toBe(false);
+			await page.screenshot({ path: `${SCREENS}/fit-${screen.name.replace(/[^a-z0-9]+/gi, '-')}-${width}x${height}.png` });
+			await page.context().close();
+		}
+	}
+});
+
 // RFC 4180, enough to read the export back: quoted fields may hold commas,
 // doubled quotes and line breaks.
 function parseCsv(text: string): string[][] {

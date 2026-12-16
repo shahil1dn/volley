@@ -21,7 +21,7 @@
 	let failedPolls = $state(0);
 	let cloud = $state<HTMLUListElement>();
 	let questionBox = $state<HTMLElement>();
-	let formBox = $state<HTMLElement>();
+	let fitBox = $state<HTMLElement>();
 
 	const words = $derived(room?.tallies ?? []);
 	const biggest = $derived(words[0]?.[1] ?? 1);
@@ -117,12 +117,13 @@
 		return () => observer.disconnect();
 	});
 
-	// A long form (up to 6 questions and their titles) shrinks to fit the screen the same
-	// way, again when its count changes or its results go up.
+	// A long form (up to 6 questions and their titles) or poll shrinks to fit the screen the
+	// same way, again when its count changes or its results go up. Only one of them is on
+	// screen at a time, so they share the one box.
 	$effect(() => {
-		if (!formBox) return;
-		void [formItems, results, responses];
-		const box = formBox;
+		if (!fitBox) return;
+		void [formItems, results, pollOptions, bars, responses];
+		const box = fitBox;
 		fitToBox(box);
 		const observer = new ResizeObserver(() => fitToBox(box));
 		observer.observe(box);
@@ -204,7 +205,7 @@
 			{/if}
 		</section>
 	{:else if isFeedback && results}
-		<ol class="form-results" style:--columns={resultColumns} aria-label="Feedback results" bind:this={formBox}>
+		<ol class="form-results" style:--columns={resultColumns} aria-label="Feedback results" bind:this={fitBox}>
 			{#each results as result, q (q)}
 				{@const most = Math.max(1, ...result.counts)}
 				<li class="form-result">
@@ -227,7 +228,7 @@
 			{/each}
 		</ol>
 	{:else if isFeedback}
-		<section class="form-wait" aria-label="Feedback form" bind:this={formBox}>
+		<section class="form-wait" aria-label="Feedback form" bind:this={fitBox}>
 			<ul class="form-wait__questions">
 				{#each formItems as question, q (q)}<li>{question.text} <span class="form-wait__scale">{SCALES[question.scale].name}</span></li>{/each}
 			</ul>
@@ -237,7 +238,7 @@
 			</div>
 		</section>
 	{:else if pollWaiting}
-		<section class="form-wait" aria-label="Poll">
+		<section class="form-wait" aria-label="Poll" bind:this={fitBox}>
 			<ul class="form-wait__questions">
 				{#each pollOptions as option, o (o)}<li>{option}</li>{/each}
 			</ul>
@@ -247,7 +248,7 @@
 			</div>
 		</section>
 	{:else if isPoll}
-		<ol class="poll" aria-label="Poll results">
+		<ol class="poll" aria-label="Poll results" bind:this={fitBox}>
 			{#each bars as bar (bar.label)}
 				<li class="poll__row">
 					<span>{bar.label}</span>

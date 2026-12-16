@@ -248,11 +248,11 @@ body:has(.host) { background: var(--projector-texture, none) center / cover no-r
 /* Poll bars: one row per option, in the host's order. */
 .poll {
   min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0 2vw;
-  display: grid; align-content: center; gap: clamp(12px, 2.4vh, 32px);
+  display: grid; align-content: safe center; gap: calc(var(--fit, 1) * clamp(12px, 2.4vh, 32px));
 }
-.poll__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; font-size: clamp(20px, 2.4vw, 44px); color: var(--ink); font-weight: 500; }
+.poll__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(var(--fit, 1) * 8px) 16px; font-size: calc(var(--fit, 1) * clamp(20px, 2.4vw, 44px)); color: var(--ink); font-weight: 500; }
 .poll__count { font-weight: 700; font-variant-numeric: tabular-nums; }
-.poll__track { grid-column: 1 / -1; height: clamp(16px, 2.6vh, 36px); background: var(--line); border-radius: 6px; overflow: hidden; }
+.poll__track { grid-column: 1 / -1; height: calc(var(--fit, 1) * clamp(16px, 2.6vh, 36px)); background: var(--line); border-radius: 6px; overflow: hidden; }
 .poll__bar { display: block; height: 100%; background: var(--accent); border-radius: 6px; transition: width 400ms ease; }
 
 /* Poll choices on the phone: the whole row is the tap target. */
