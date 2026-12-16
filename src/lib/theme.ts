@@ -142,6 +142,15 @@ export function thanksBackdropCss(background: ThankYouBackground | null | undefi
 	return `:root{--thanks-phone:url("${checked.phone}");--thanks-projector:url("${checked.projector}");--thanks-shade:${shade}}`;
 }
 
+// The projector's texture (brand.projectorTexture), as a custom property the projector page draws.
+export function projectorTextureCss(path: string | null | undefined): string {
+	if (path === null || path === undefined) return '';
+	if (typeof path !== 'string' || !PICTURE_FILE.test(path) || path.includes('..')) {
+		throw new Error('brand.projectorTexture must be a .webp, .avif, .jpg or .png path in static/, starting with /');
+	}
+	return `:root{--projector-texture:url("${path}")}`;
+}
+
 // The stylesheet sizes logos for 32px; a copy's height scales every size by the same ratio.
 export function logoCss(height: number): string {
 	if (!Number.isInteger(height) || height < 16 || height > 96) throw new Error('brand.logoHeight must be a whole number of px from 16 to 96');

@@ -854,3 +854,14 @@ lecture-room PC. Migration 0021.
   `fetch` asks for anything, so the tool reported every correct password as failed. `signIn` in
   `scripts/lib/volley-client.ts` sends `accept: text/html`, so it gets the real redirect and its cookie, and it reads
   a failure's reason from the page (`tests/e2e/laptop-tool.spec.ts`).
+
+## ADR-020: A copy may draw a texture behind the projector (2026-12-06)
+
+The owner asked for the big screen to be able to carry the same texture as a talk's slides, so slides and
+activities look like one deck.
+
+- **`brand.projectorTexture`** is one picture in `static/` (checked like the thank-you pictures), or null for flat
+  paper. Only the projector draws it: phones keep flat paper, where a texture behind form fields helps nobody.
+- **It sits on the page's own background**, under everything, so the thank-you picture still lies on top of it.
+- **Readability is checked on the picture's lightest spots**, not on the flat colour, when a copy sets one. Grey
+  text needs 4.5:1 there. The template ships without one.

@@ -7,7 +7,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { brand } from '../src/lib/brand.ts';
 import { MAX_PROMPT_CHARS } from '../src/lib/session-limits.ts';
-import { contrast, contrastChecks, fontCss, logoCss, palette, thankYouBackground, thankYouLink, thanksBackdropCss, themeCss } from '../src/lib/theme.ts';
+import { contrast, contrastChecks, fontCss, logoCss, palette, projectorTextureCss, thankYouBackground, thankYouLink, thanksBackdropCss, themeCss } from '../src/lib/theme.ts';
 
 const SETTINGS = join('src', 'lib', 'brand.ts');
 
@@ -173,4 +173,23 @@ test("this copy's thank-you pictures, if it has any, are files in static/", () =
 	for (const path of background ? [background.phone, background.projector] : []) {
 		assert.ok(existsSync(join('static', path)), `brand.thankYou.background: ${path} is not in static/`);
 	}
+});
+
+test('projectorTextureCss names a picture in static/ behind the big screen, and nothing without one', () => {
+	assert.equal(projectorTextureCss(null), '');
+	assert.equal(projectorTextureCss(undefined), '', 'a copy that predates the setting keeps flat paper');
+	assert.equal(projectorTextureCss('/textures/paper.webp'), ':root{--projector-texture:url("/textures/paper.webp")}');
+	const bad: [string, unknown][] = [
+		['not a picture', '/a.svg'],
+		['a page, not a picture', '/index.html'],
+		['outside static', 'https://evil.example/a.webp'],
+		['climbing out of static', '/../a.webp'],
+		['a quote that would end the CSS', '/a").webp'],
+		['not text', 5],
+	];
+	for (const [why, value] of bad) assert.throws(() => projectorTextureCss(value as never), /brand\.projectorTexture/, why);
+});
+
+test("this copy's big-screen texture, if it has one, is a file in static/", () => {
+	if (brand.projectorTexture) assert.ok(existsSync(join('static', brand.projectorTexture)), `brand.projectorTexture: ${brand.projectorTexture} is not in static/`);
 });

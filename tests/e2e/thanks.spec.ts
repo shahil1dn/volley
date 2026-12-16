@@ -17,12 +17,13 @@ const hostEmail = `volley-e2e-thanks-${randomUUID()}@example.com`;
 const pictures = brand.thankYou.background ?? null;
 
 // Every picture a page asks for: the slide's backdrop is a CSS background, so it shows here
-// as an image request. The logo, if the copy has one, is expected on every screen.
-function imagesAsked(page: Page): string[] {
+// as an image request. The logo, if the copy has one, is expected on every screen, and so is
+// whatever else a page always draws (`always`: the projector's texture, ADR-020).
+function imagesAsked(page: Page, always: (string | null | undefined)[] = []): string[] {
 	const asked: string[] = [];
 	page.on('request', (request) => {
 		const path = new URL(request.url()).pathname;
-		if (request.resourceType() === 'image' && path !== brand.logo) asked.push(path);
+		if (request.resourceType() === 'image' && path !== brand.logo && !always.includes(path)) asked.push(path);
 	});
 	return asked;
 }
@@ -89,9 +90,15 @@ test('a session ends on a thank-you slide: nothing to answer, the message on pho
 	await expect(statusValue(page, 'Answers')).toHaveText('Open');
 	// The projector before the slide: the join panel and its QR are there to be hidden.
 	const projector = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-	const projectorAsked = imagesAsked(projector);
+	const projectorAsked = imagesAsked(projector, [brand.projectorTexture]);
+	// The copy's texture, if it has one, is drawn behind the projector (ADR-020). Phones don't draw it: their
+	// list of pictures below leaves nothing out, so a phone asking for it fails there.
+	const textureAsked = brand.projectorTexture
+		? projector.waitForRequest((request) => new URL(request.url()).pathname === brand.projectorTexture, { timeout: 10_000 })
+		: null;
 	await projector.goto(`${BASE}/run/${code}`);
 	await expect(projector.getByText('Scan, or go to')).toBeVisible();
+	if (textureAsked) await textureAsked;
 	await expect(projector.getByRole('img', { name: /^QR code to join/ })).toHaveCount(1);
 	// A phone on the first activity, before the slide: no picture yet, whatever the copy.
 	const phone = await browser.newContext(PHONE);

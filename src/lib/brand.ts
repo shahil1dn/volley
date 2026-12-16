@@ -32,6 +32,14 @@ export type Brand = {
 	 * out) for plain paper.
 	 */
 	thankYou: { message: string; link: string | null; background?: { phone: string; projector: string } | null };
+	/**
+	 * A picture drawn behind the projector in place of flat paper, such as a texture made
+	 * from your paper colour: a file in `static/` as a path from the site's root (.webp,
+	 * .avif, .jpg or .png). It fills the screen; phones keep flat paper. Keep it close to
+	 * your paper colour and check the words stay readable on its lightest spots. Leave it
+	 * null (or out) for flat paper.
+	 */
+	projectorTexture?: string | null;
 	fonts: {
 		/** Body text: a CSS font-family list. */
 		body: string;
@@ -60,6 +68,7 @@ export const brand: Brand = {
 	logo: null,
 	logoHeight: 32,
 	thankYou: { message: 'Thank you for joining', link: null, background: null },
+	projectorTexture: null,
 	fonts: {
 		body: SYSTEM_FONTS,
 		display: SYSTEM_FONTS,
