@@ -88,6 +88,22 @@ export const MESSAGES: Record<string, string> = {
 	network: "That didn't send. Check your connection and send again. Your answer is kept.",
 };
 
+// Why an answer wasn't taken while its form was going away: the host moved on, closed answers (Close,
+// Show results and End all do), or paused them.
+export type MissedReason = 'moved' | 'closed' | 'frozen';
+
+// What the phone says about it, above whatever comes next (ADR-024). `refused` only when the server
+// refused every try: one that went unanswered may have been stored, so the phone can't say it wasn't.
+export function missedMessage(reason: MissedReason, refused: boolean, isQuestion = false): string {
+	const counted = isQuestion ? 'added' : 'counted';
+	const outcome = refused ? `so it wasn't ${counted}.` : `so it may not have been ${counted}.`;
+	const yours = refused ? 'yours arrived' : 'yours was confirmed';
+	const theirs = isQuestion ? 'Questions' : 'Answers';
+	if (reason === 'moved') return `The host moved on before your ${isQuestion ? 'question' : 'answer'} ${refused ? 'arrived' : 'was confirmed'}, ${outcome}`;
+	if (reason === 'closed') return `${theirs} closed before ${yours}, ${outcome}`;
+	return `${theirs} were paused ${refused ? 'when' : 'before'} ${yours}, ${outcome}${refused ? ' Send it again when they open.' : ''}`;
+}
+
 // crypto.randomUUID only exists on https and localhost; a phone testing the dev
 // server over the local network has neither, so fall back to random bytes.
 export function newSubmitId(): string {

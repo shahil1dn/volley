@@ -134,6 +134,36 @@ test('closed items, runs not live and unknown codes are refused', { skip }, asyn
 	});
 });
 
+test('an answer for another item is refused as moved and stored nowhere; with no position it counts as before', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const run = await makeRun(db);
+		await db.query(`insert into public.deck_items (deck_id, position, type) values ($1, 1, 'word_cloud')`, [run.deckId]);
+		const me = randomUUID();
+		const saved = randomUUID();
+		const send = (position: number | null, submitId = randomUUID()) => submit(db, run.code, me, submitId, 'word', 'test-ip', position);
+		const stored = () => count('select count(*) from public.responses where run_id = $1', [run.runId]);
+		assert.deepEqual(await send(0, saved), { status: 'ok', left: 2 });
+
+		await db.query('update public.runs set current_position = 1 where id = $1', [run.runId]);
+		assert.deepEqual(await send(0), { status: 'moved' });
+		assert.equal(await stored(), 1);
+		// A resend of one saved before the move is still that answer, with its own item's count.
+		assert.deepEqual(await send(0, saved), { status: 'ok', left: 2 });
+		assert.deepEqual(await send(1), { status: 'ok', left: 2 });
+		// The app from before 0026 calls with five values, and a page open since then sends no position.
+		assert.equal((await db.query(`select public.submit_answer($1, $2, $3, 'word', 'test-ip') as result`, [run.code, me, randomUUID()])).rows[0].result.status, 'ok');
+		assert.equal((await send(null)).status, 'ok');
+		assert.equal(await stored(), 4);
+
+		// "Moved" is said whatever state the new item is in, but an ended session has ended.
+		for (const [set, expected] of [[`item_state = 'closed'`, 'moved'], [`status = 'frozen'`, 'moved'], [`status = 'ended'`, 'closed']]) {
+			await db.query(`update public.runs set ${set} where id = $1`, [run.runId]);
+			assert.equal((await send(0)).status, expected, set);
+		}
+		assert.equal(await stored(), 4);
+	});
+});
+
 test('invalid words and missing fields are refused and not stored', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const run = await makeRun(db);
@@ -205,6 +235,37 @@ test('rate limits trip per IP and per run, and refusals still count', { skip }, 
 		await submit(db, other.code, me, randomUUID(), 'one', 'counted-ip');
 		assert.equal((await submit(db, other.code, me, randomUUID(), 'two', 'counted-ip')).status, 'limit');
 		assert.equal(await count(`select count from public.rate_limits where key = 'ip:counted-ip'`, []), 2);
+	});
+});
+
+test('a resend of a saved answer is answered ok in a room at its limit, and costs the room nothing', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const run = await makeRun(db);
+		const me = randomUUID();
+		const submitId = randomUUID();
+		assert.deepEqual(await submit(db, run.code, me, submitId, 'saved', 'phone-ip'), { status: 'ok', left: 2 });
+		const roomCount = () => count('select count from public.rate_limits where key = $1', [`run:${run.runId}`]);
+		await db.query('update public.rate_limits set count = 600 where key = $1', [`run:${run.runId}`]);
+		assert.deepEqual(await submit(db, run.code, me, submitId, 'saved', 'phone-ip'), { status: 'ok', left: 2 });
+		assert.equal(await roomCount(), 600);
+		assert.equal(await count('select count(*) from public.responses where run_id = $1', [run.runId]), 1);
+
+		// Only that person's own saved answer gets past the room's limit: a new one, or their id from someone else, doesn't.
+		assert.equal((await submit(db, run.code, me, randomUUID(), 'new', 'phone-ip')).status, 'rate_limited');
+		assert.equal((await submit(db, run.code, randomUUID(), submitId, 'saved', 'phone-ip')).status, 'rate_limited');
+	});
+});
+
+test('resends of a saved answer still count against their address, and stop at its limit', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const run = await makeRun(db);
+		const me = randomUUID();
+		const submitId = randomUUID();
+		await submit(db, run.code, me, submitId, 'saved', 'replayer');
+		await submit(db, run.code, me, submitId, 'saved', 'replayer');
+		assert.equal(await count(`select count from public.rate_limits where key = 'ip:replayer'`, []), 2);
+		await db.query(`update public.rate_limits set count = 2000 where key = 'ip:replayer'`);
+		assert.equal((await submit(db, run.code, me, submitId, 'saved', 'replayer')).status, 'rate_limited');
 	});
 });
 

@@ -36,10 +36,10 @@
 	const UNMOVED: Record<string, string> = {
 		none_left: 'No more questions are waiting.',
 		first: 'That is the first question shown.',
-		stale: 'The projector had already moved. The page now shows where it is.',
+		stale: 'The projector had already moved.',
 	};
 	const REFUSED: Record<number, string> = {
-		409: "That can't be done right now. The screen below shows where the session is.",
+		409: "That can't be done right now.",
 		404: "This session isn't yours, or it no longer exists.",
 		401: "You've been signed out, so that wasn't done.",
 		403: "You're no longer a host on this Volley, so that wasn't done.",
@@ -49,6 +49,9 @@
 	let missing = $state(false);
 	let busy = $state(false);
 	let notice = $state('');
+	// Where the notice is said: beside the Next or Previous that was pressed (in the pinned bar, or the
+	// Step group further down), or in the one place every other button shares.
+	let noticeBy = $state<'bar' | 'step' | 'page'>('page');
 	// Refreshes that failed in a row, and whether the server said the host is signed out.
 	let failedPolls = $state(0);
 	let signedOut = $state(false);
@@ -132,10 +135,18 @@
 		}
 	}
 
+	const stepKey = () => String(view?.currentPosition ?? '');
+
+	// The key is what the host is looking at, so the database can refuse a press meant for
+	// something else: a question or word, or for Next and Previous the step.
 	async function act(action: string, key?: string) {
 		if (action === 'end' && !confirm('End this session? Answers close for good.')) return;
 		busy = true;
 		notice = '';
+		if (action.startsWith('question_')) noticeBy = 'bar';
+		else if (action === 'next' || action === 'back') noticeBy = isSlide ? 'bar' : 'step';
+		else noticeBy = 'page';
+		let unconfirmed = false;
 		try {
 			const response = await fetch(`/api/r/${data.code}/host`, {
 				method: 'POST',
@@ -144,20 +155,25 @@
 			});
 			if (response.status === 401) signedOut = true;
 			if (response.status === 403) notHost = true;
+			unconfirmed = response.status >= 500;
 			if (!response.ok) notice = REFUSED[response.status] ?? 'That didn’t work. Try again.';
-			else if (action.startsWith('question_')) {
+			else if (action.startsWith('question_') || action === 'next' || action === 'back') {
 				const reply = await response.json().catch(() => ({}));
 				if (reply.moved === false) notice = UNMOVED[reply.reason] ?? '';
 			}
 		} catch {
 			notice = 'No connection. Try again.';
+			unconfirmed = true;
 		}
 		await refresh();
+		// The session has left the step this was pressed on, so only the reply was lost: trying again would skip one.
+		if (unconfirmed && (action === 'next' || action === 'back') && view && stepKey() !== key) notice = '';
 		busy = false;
 	}
 
 	async function downloadPng() {
 		notice = '';
+		noticeBy = 'page';
 		try {
 			const url = URL.createObjectURL(await cloudPng(prompt, visible));
 			const link = document.createElement('a');
@@ -206,14 +222,16 @@
 				<div class="status__item"><dt>Answers</dt><dd>{isThanks || isSlide ? 'None' : (ANSWER_LABELS[answers ?? ''] ?? answers)}</dd></div>
 				<div class="status__item"><dt>Step</dt><dd>{view.currentPosition + 1} of {view.itemCount}</dd></div>
 			</dl>
+			<!-- A slide has no Step group, so what is said there comes here once a slide is showing. -->
+			{#if notice && (noticeBy === 'bar' || (noticeBy === 'step' && isSlide))}<p class="error control__said" role="alert">{notice}</p>{/if}
 			<div class="control__main">
 				{#if (isSlide || isThanks) && view.status === 'lobby'}
 					<!-- Nothing to open on a slide, so Start is what puts the session live (0021). -->
 					<button class="btn" disabled={busy} onclick={() => act('start')}>Start session</button>
 				{:else if isSlide}
 					<!-- On a slide the one thing to do is move: Next is the big button, Previous beside it. -->
-					<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back')}>Previous</button>
-					<button class="btn" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next')}>Next</button>
+					<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back', stepKey())}>Previous</button>
+					<button class="btn" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next', stepKey())}>Next</button>
 				{:else if isThanks}
 					<!-- Nothing is answered on a thank-you slide: it is on screen as soon as it is reached. -->
 					<p class="hint">On screen now. Nothing to answer.</p>
@@ -298,9 +316,10 @@
 				<div class="control__group" role="group" aria-labelledby="group-activity">
 					<span class="label" id="group-activity">Step</span>
 					<div class="control__row">
-						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back')}>Previous</button>
-						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next')}>Next</button>
+						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back', stepKey())}>Previous</button>
+						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next', stepKey())}>Next</button>
 					</div>
+					{#if notice && noticeBy === 'step'}<p class="error control__said" role="alert">{notice}</p>{/if}
 				</div>
 			{/if}
 			<div class="control__group" role="group" aria-labelledby="group-input">
@@ -319,7 +338,7 @@
 			<button class="btn btn--danger" disabled={busy || ended} onclick={() => act('end')}>End session</button>
 			<p class="hint">Ends it for everyone. Answers close for good.</p>
 		</div>
-		{#if notice}<p class="error" role="alert">{notice}</p>{/if}
+		{#if notice && noticeBy === 'page'}<p class="error" role="alert">{notice}</p>{/if}
 
 		{#if isQna}
 			<h2>Questions</h2>

@@ -12,12 +12,14 @@
 		loadSent,
 		loadUpvoted,
 		MESSAGES,
+		missedMessage,
 		newSubmitId,
 		saveSent,
 		keepOwnCount,
 		saveUpvoted,
 		serverClockOffset,
 		stateMadeAt,
+		type MissedReason,
 		type OwnCount,
 		type RoomState,
 		type SentByItem,
@@ -51,8 +53,13 @@
 	// The count the server returned for each of this phone's own votes, until a newer state replaces it.
 	let ownCounts = $state<Record<number, OwnCount>>({});
 	// The answer being sent, kept with its id until the server has decided on it,
-	// so pressing Send again after a failure retries the same submit (SPEC 12).
-	let pending: { submitId: string; value: string } | null = null;
+	// so pressing Send again after a failure retries the same submit (SPEC 12). It
+	// belongs to the activity it was given to: the same value anywhere else is a new answer.
+	let pending: { submitId: string; value: string; position: number; isQuestion: boolean } | null = null;
+	// What became of an answer that wasn't taken, and the activity it was for. Said above
+	// whatever comes next, because its own form goes away.
+	let missed = $state<{ text: string; position: number } | null>(null);
+	let missedNote = $state<HTMLElement>();
 
 	const item = $derived(room?.item ?? null);
 	const position = $derived(room?.currentPosition ?? 0);
@@ -112,7 +119,10 @@
 			if (!isNewer(room, next)) return;
 			const receivedAt = Date.now();
 			clockOffsetMs = serverClockOffset(next.serverNow, response.headers.get('age'), receivedAt);
+			const left = room?.currentPosition;
 			room = next;
+			if (left !== undefined && left !== next.currentPosition) leaveActivity(left);
+			mentionUnconfirmed();
 			const madeAt = stateMadeAt(sentAt, receivedAt, response.headers.get('age'));
 			for (const [id, own] of Object.entries(ownCounts)) {
 				if (!keepOwnCount(own, madeAt, receivedAt)) delete ownCounts[Number(id)];
@@ -123,14 +133,40 @@
 		}
 	}
 
+	// The room has gone to another activity: nothing picked or said for the last one carries over,
+	// except that an answer to it was lost.
+	function leaveActivity(left: number) {
+		choice = '';
+		notice = '';
+		// One still being sent (busy) is settled when its reply comes.
+		if (!busy && pending?.position === left) sayMissed('moved', false, pending);
+		else if (missed?.position !== left) missed = null;
+	}
+
+	// An answer that never got a reply can't be sent again once its form has closed, so say so.
+	// A pause gives the form back, and its own message with it.
+	function mentionUnconfirmed() {
+		if (busy || missed || pending?.position !== position || accepting || room?.status === 'frozen') return;
+		notice = '';
+		sayMissed('closed', false, pending);
+	}
+
+	// Brought into view, because Send can be a long way down a feedback form.
+	async function sayMissed(reason: MissedReason, refused: boolean, answer: { position: number; isQuestion: boolean }) {
+		missed = { text: missedMessage(reason, refused, answer.isQuestion), position: answer.position };
+		await tick();
+		missedNote?.scrollIntoView({ block: 'nearest' });
+	}
+
 	// Asks the server for this phone's participant cookie, if it hasn't got one.
 	async function join() {
 		await fetch(answerUrl, { cache: 'no-store' }).catch(() => undefined);
 	}
 
-	// An answer ({submitId, value}) or an upvote ({questionId, up}). Both are safe
+	// An answer ({submitId, value, position}) or an upvote ({questionId, up}). Both are safe
 	// to send again: an answer by its submit id, an upvote because it sets a vote.
-	type Outcome = { status: string; left?: number; voted?: boolean; votes?: number };
+	// `resent`: an earlier try got no answer, so the server may have acted on it.
+	type Outcome = { status: string; left?: number; voted?: boolean; votes?: number; resent?: boolean };
 
 	function post(body: object) {
 		return fetch(answerUrl, {
@@ -150,7 +186,7 @@
 					response = await post(body);
 				}
 				if (response.status >= 500) continue;
-				return await response.json();
+				return { ...(await response.json()), resent: attempt > 0 };
 			} catch {
 				// The request or its answer was lost: try again with the same submit id.
 			}
@@ -158,32 +194,48 @@
 		return { status: 'network' };
 	}
 
-	function record(words: string[], left: number) {
-		const entry = sent[position] ?? { words: [], left };
-		sent[position] = { words: [...entry.words, ...words], left };
+	function record(at: number, words: string[], left: number) {
+		const entry = sent[at] ?? { words: [], left };
+		sent[at] = { words: [...entry.words, ...words], left };
 		saveSent(code, $state.snapshot(sent));
 	}
 
 	// Sends one answer (a word, a poll option's position, or a whole feedback form)
 	// and records what the phone shows for it. True when the server accepted it.
 	async function deliver(value: string, shown: string[]): Promise<boolean> {
-		if (pending?.value !== value) pending = { submitId: newSubmitId(), value };
+		// The room may move on while this is being sent, so the activity is fixed here.
+		const at = position;
+		const kept = pending?.value === value && pending.position === at ? pending : null;
+		const answer = kept ?? { submitId: newSubmitId(), value, position: at, isQuestion: isQna };
+		pending = answer;
 
 		busy = true;
 		notice = '';
-		const result = await submitWithRetries(pending);
+		missed = null;
+		const { isQuestion, ...body } = answer;
+		const result = await submitWithRetries(body);
 		busy = false;
 
 		if (result.status === 'ok' || result.status === 'limit') {
-			record(result.status === 'ok' ? shown : [], result.left ?? 0);
+			record(at, result.status === 'ok' ? shown : [], result.left ?? 0);
 			pending = null;
 			return result.status === 'ok';
 		}
-		const invalid = isQna ? MESSAGES.questionInvalid : isFeedback ? MESSAGES.formInvalid : MESSAGES.invalid;
-		notice = (result.status === 'invalid' ? invalid : MESSAGES[result.status]) ?? MESSAGES.network;
 		// Refused for good: the next Send is a new answer. After a network failure or
 		// a busy room, the same answer keeps its id.
 		if (result.status !== 'network' && result.status !== 'rate_limited') pending = null;
+		// The form goes at the next refresh, so a message in it would go too.
+		const refusal = (['moved', 'closed', 'frozen'] as const).find((status) => status === result.status);
+		const reason = position !== at ? 'moved' : refusal;
+		if (reason) {
+			// Only a first try that was refused is known not to have been counted.
+			sayMissed(reason, refusal !== undefined && !result.resent && !kept, answer);
+			poll();
+			return false;
+		}
+		const invalid = isQuestion ? MESSAGES.questionInvalid : isFeedback ? MESSAGES.formInvalid : MESSAGES.invalid;
+		notice = (result.status === 'invalid' ? invalid : MESSAGES[result.status]) ?? MESSAGES.network;
+		mentionUnconfirmed();
 		return false;
 	}
 
@@ -271,6 +323,9 @@
 
 	{#if room && !missing && connectionLost(failedPolls)}
 		<p class="notice" role="status">Connection lost. What's below may be out of date. Trying again…</p>
+	{/if}
+	{#if missed && !missing}
+		<p class="notice" role="alert" bind:this={missedNote}>{missed.text}</p>
 	{/if}
 
 	{#if missing}

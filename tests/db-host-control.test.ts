@@ -97,6 +97,34 @@ test('next and back move between items and close answers; the ends of the deck a
 	});
 });
 
+test('Next and Back name the step they were pressed on: a repeat or a second device moves nothing', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const run = await makeRun(db, { itemState: 'closed' });
+		await addItem(run, 1);
+		await addItem(run, 2);
+		const step = async () => (await runRow(run.runId)).current_position;
+		const stale = (version: number) => ({ status: 'ok', version, moved: false, reason: 'stale' });
+
+		assert.deepEqual(await act(run.userId, run.code, 'next', '0'), { status: 'ok', version: 1, moved: true });
+		assert.deepEqual(await act(run.userId, run.code, 'next', '0'), stale(1));
+		assert.equal(await step(), 1);
+		// A stale press leaves the answers alone too.
+		await act(run.userId, run.code, 'open');
+		assert.deepEqual(await act(run.userId, run.code, 'back', '0'), stale(2));
+		assert.deepEqual([await step(), (await runRow(run.runId)).item_state], [1, 'open']);
+
+		assert.deepEqual(await act(run.userId, run.code, 'next', '1'), { status: 'ok', version: 3, moved: true });
+		// The repeat of the press that reached the last step is stale, not refused.
+		assert.deepEqual(await act(run.userId, run.code, 'next', '1'), stale(3));
+		assert.equal((await act(run.userId, run.code, 'next', '2')).status, 'illegal');
+		assert.deepEqual(await act(run.userId, run.code, 'back', '2'), { status: 'ok', version: 4, moved: true });
+		assert.deepEqual(await act(run.userId, run.code, 'back', '2'), stale(4));
+		assert.equal(await step(), 1);
+		for (const key of ['', '-1', '1.0', 'one', '9'.repeat(19)]) assert.deepEqual(await act(run.userId, run.code, 'next', key), { status: 'illegal' }, JSON.stringify(key));
+		assert.equal(await step(), 1);
+	});
+});
+
 test('illegal moves are refused and change nothing', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const cases: [Parameters<typeof makeRun>[1], string[]][] = [

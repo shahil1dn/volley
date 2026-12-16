@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionLost, isNewer, keepOwnCount, LOST_AFTER, newSubmitId, OWN_COUNT_MAX_MS, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
+import { connectionLost, isNewer, keepOwnCount, LOST_AFTER, missedMessage, newSubmitId, OWN_COUNT_MAX_MS, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
 
 const state = (version: number) => ({ version }) as RoomState;
 
@@ -63,4 +63,17 @@ test('a connection counts as lost only after two failed polls in a row', () => {
 	assert.equal(connectionLost(0), false);
 	assert.equal(connectionLost(LOST_AFTER - 1), false);
 	assert.equal(connectionLost(LOST_AFTER), true);
+});
+
+test('what the phone says about an answer that wasn\'t taken: certain only when every try was refused', () => {
+	assert.equal(missedMessage('moved', true), "The host moved on before your answer arrived, so it wasn't counted.");
+	assert.equal(missedMessage('moved', false), 'The host moved on before your answer was confirmed, so it may not have been counted.');
+	assert.equal(missedMessage('closed', true), "Answers closed before yours arrived, so it wasn't counted.");
+	assert.equal(missedMessage('closed', false), 'Answers closed before yours was confirmed, so it may not have been counted.');
+	assert.equal(missedMessage('frozen', true), "Answers were paused when yours arrived, so it wasn't counted. Send it again when they open.");
+	assert.equal(missedMessage('frozen', false), 'Answers were paused before yours was confirmed, so it may not have been counted.');
+	// A Q&A takes questions, which are added rather than counted.
+	assert.equal(missedMessage('moved', true, true), "The host moved on before your question arrived, so it wasn't added.");
+	assert.equal(missedMessage('closed', false, true), 'Questions closed before yours was confirmed, so it may not have been added.');
+	assert.equal(missedMessage('frozen', true, true), "Questions were paused when yours arrived, so it wasn't added. Send it again when they open.");
 });

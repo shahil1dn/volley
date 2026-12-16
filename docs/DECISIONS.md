@@ -937,3 +937,49 @@ Previous, in place of "3 more waiting". Migration 0024; the count was corrected 
 - **The host's phone counts the same way**, so the phone and the projector agree on "of 5".
 - **Not capped**: `asked` counts every question of the item on each state read, unlike `waiting`'s count that stops
   at 101. A room's questions are few, and the state is cached for a second at the edge (ADR-004).
+
+## ADR-024: An answer names its question, and Next and Back name their step (2026-12-16)
+
+A phone can be several seconds behind the room, and any reply can be lost. Until now the server filed an answer
+under whatever was open when it arrived, and moved one step for every Next it received. So a vote for "Prompts"
+could be counted as "Tuesday" in the next poll, and two devices pressing Next together skipped a slide. Both were
+reproduced before being fixed. Migration 0026.
+
+- **The sender says what it was looking at, and the database refuses a mismatch.** An answer carries its activity's
+  position; if the session is elsewhere it is refused as `moved` and stored nowhere. Next and Back carry the step
+  they were pressed on, in the same `key` the Q&A's Next question already used (ADR-013), and a mismatch moves
+  nothing. Rejected: guessing from the time an answer arrived, which can't tell a slow phone from a late person.
+- **The person is told**, above whatever comes next, because the form they answered has gone: "The host moved on
+  before your answer arrived, so it wasn't counted." If any try went unanswered, the phone says
+  it *may* not have been, because the server may have stored that one.
+- **Nothing given to one activity carries into the next.** An unconfirmed answer keeps its one-time id only for its
+  own activity, so the same option on the next poll is a new vote. A poll option picked but not sent is cleared: it
+  used to appear already picked, by position, on the next poll. A reply that lands after the room has moved is
+  remembered for its own question. A half-typed word or question stays in the box, where the person can see it.
+- **A saved answer is recognised before the room's limit, not before the address's.** Under load, 68 resends of
+  answers already stored were refused and looked like failures (`docs/benchmarks/baseline-2026-12.md`). A resend
+  stores nothing, so it no longer spends the room's 600 answers per 10 seconds. It still spends its address's 2,000,
+  which is checked first, so resending one answer for ever stops there, and each resend costs the database about what
+  a refusal did. Only the phone that sent an answer can match it; a made-up id goes on to the room's limit. Rejected: looking before both
+  limits, which would have let one script repeat a saved answer without end.
+- **Both values may be left out**, so the app and the open pages from before 0026 work on this database, without the
+  protection. That is why the database changes first. The app from here on needs 0026: **undo the app before the
+  database**. Undoing the database is dropping `submit_answer`, running 0025's two functions and grants
+  again, and deleting 0026's row from `schema_migrations`, or the migration will never be applied again.
+- **A refusal outlives its form.** Close, Show results, End and Freeze all take the form off the phone at its next
+  refresh, and the refusal was written inside it, so the person could think they had voted. It is now said above the
+  page too ("Answers closed before yours arrived, so it wasn't counted"), and stays until they answer again or the
+  host goes past the next activity. An answer that never got a reply is mentioned the same way when its form closes.
+  An upvote's refusal is still said only in the Q&A list, and goes with it: the button shows it wasn't pressed.
+- **What Next or Previous did is said beside that button**, a step's or a Q&A question's. It used to sit under End
+  session, far down the page. On a slide and a Q&A it is in the pinned bar, in the gap between the status and the
+  buttons, or on a line under the buttons from 600px to 759px wide, on a very narrow phone, and beside a feedback
+  form; the buttons never move for it. On other steps it is under the Step group's buttons. Every other button's
+  message stays where it was: the bar has no gap for one beside a feedback form's two buttons and its warning.
+- **Upvotes follow the same resend rule, from 0027.** They go through `vote_question`, which 0026 missed: 17 saved
+  upvotes were refused in three runs of 2,000 phones (`docs/benchmarks/after-slides-and-votes-2026-12.md`). An upvote
+  has no one-time id, so a resend is one that asks for what is already so: up when the vote is there, or back when it
+  isn't. Either stores nothing, so it is answered ok before the room's limit and after the address's. The app works
+  with or without 0027. Undoing it is running 0010's `vote_question` again and deleting 0027's row.
+- **Not covered**: Open, Close and Show results still act on whatever step the session is on, so a second device that
+  is behind can press one of those for the wrong step. Show results closes a feedback form for good.

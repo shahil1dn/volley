@@ -18,7 +18,7 @@ const POOL_MAX = 3;
 // The only SQL the app runs: fixed statements, values only ever as parameters.
 const STATEMENTS = {
 	get_state: 'select public.get_state($1) as result',
-	submit_answer: 'select public.submit_answer($1, $2, $3, $4, $5) as result',
+	submit_answer: 'select public.submit_answer($1, $2, $3, $4, $5, $6) as result',
 	vote_question: 'select public.vote_question($1, $2, $3, $4, $5) as result',
 	allow_sign_in: 'select public.allow_sign_in($1, $2) as result',
 	start_session: 'select public.start_session($1, $2) as result',

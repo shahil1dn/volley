@@ -420,6 +420,20 @@ body:has(.host) { background: var(--projector-texture, none) center / cover no-r
 .control__main { display: flex; align-items: center; gap: 8px; }
 /* A line beside the main button, in the bar: what pressing it can't undo. */
 .control__note { margin: 0; }
+/* What Next or Previous did, beside them. The buttons never move for it: in the bar it takes the gap
+   between the status and the buttons, or a line under them where the gap is too small. */
+.control__said { margin: 0; line-height: 1.4; text-wrap: balance; }
+.control__top .control__said { order: 1; flex: 1 1 100%; }
+/* In the gap it may run over the bar's own padding: in a wide font it takes three lines, taller than the
+   status beside it, and would push the buttons down. */
+@media (min-width: 760px) {
+  .control__top:not(:has(.control__note)) .control__said { order: 0; flex: 1 1 0; min-width: 0; margin-block: -8px; text-align: right; }
+}
+@media (min-width: 360px) and (max-width: 599px) {
+  .control__top .control__said { order: 0; flex: 1 1 0; min-width: 0; margin-block: -8px; }
+}
+/* In the Step group it takes the buttons' width, not its own, so the groups beside it stay put. */
+.control__group .control__said { width: 0; min-width: 100%; }
 @media (max-width: 599px) {
   .control__top { gap: 8px 16px; padding: 8px 16px; }
   .control__top .status { gap: 4px 16px; }

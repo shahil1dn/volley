@@ -1,7 +1,8 @@
 // 200 simulated phones, one host and a projector, driven through the app's real routes with the phone page's
 // real poll interval, request shapes and retry rules (src/routes/j/[code]/+page.svelte, which this mirrors:
 // POLL_MS 3000, RETRY_DELAYS_MS [1000, 2500], a 401 re-joins once, only a network error or a 5xx is retried,
-// and the same submitId rides every retry of one answer). Built-in fetch only. This module never reads a
+// the same submitId rides every retry of one answer, and an answer names the activity it is for).
+// An app from before that rule ignores the extra value, so this drives both. Built-in fetch only. This module never reads a
 // file or the environment: everything it needs, including secrets, is handed in, and nothing it returns
 // contains one.
 import { randomUUID } from 'node:crypto';
@@ -231,16 +232,16 @@ export async function runLoad(config: LoadConfig): Promise<LoadResult> {
 				let at = between(0.01, 0.4) * window;
 				for (let i = 0; i < count; i++) {
 					const delay = at;
-					work.push(sleep(delay).then(() => deliver('word', { submitId: randomUUID(), value: pick(WORDS) })));
+					work.push(sleep(delay).then(() => deliver('word', { submitId: randomUUID(), value: pick(WORDS), position: current.currentPosition })));
 					at += between(0.02, 0.08) * window;
 				}
 			} else if (type === 'poll') {
 				const options = Array.isArray(current.item?.settings.options) ? current.item.settings.options.length : 3;
-				work.push(sleep(between(0.01, 0.5) * window).then(() => deliver('vote', { submitId: randomUUID(), value: String(Math.floor(rng() * options)) })));
+				work.push(sleep(between(0.01, 0.5) * window).then(() => deliver('vote', { submitId: randomUUID(), value: String(Math.floor(rng() * options)), position: current.currentPosition })));
 			} else if (type === 'qna') {
 				const asks = rng() < 0.6 ? 1 : rng() < 0.6 ? 2 : 0;
 				for (let i = 0; i < asks; i++) {
-					work.push(sleep(between(0.01, 0.5) * window).then(() => deliver('question', { submitId: randomUUID(), value: `${pick(QUESTIONS)} (${Math.floor(rng() * 1e6)})` })));
+					work.push(sleep(between(0.01, 0.5) * window).then(() => deliver('question', { submitId: randomUUID(), value: `${pick(QUESTIONS)} (${Math.floor(rng() * 1e6)})`, position: current.currentPosition })));
 				}
 				for (let i = 0; i < 1 + Math.floor(rng() * 3); i++) {
 					work.push(sleep(between(0.1, 1) * window).then(async () => {
@@ -310,7 +311,7 @@ export async function runLoad(config: LoadConfig): Promise<LoadResult> {
 		}
 		await sleep(Math.max(0, phaseEnd - Date.now()));
 		await act('close');
-		if (index < 2) await act('next');
+		if (index < 2) await act('next', String(index));
 	}
 	const endMs = Date.now();
 

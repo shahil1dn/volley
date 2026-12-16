@@ -240,12 +240,14 @@ sequenceDiagram
   participant Fn as SvelteKit route
   participant Db as Postgres: submit_answer()
 
-  Ph->>Fn: POST /api/r/{code}/answer {submitId, value}<br/>cookie: signed participant token
+  Ph->>Fn: POST /api/r/{code}/answer {submitId, value, position}<br/>cookie: signed participant token
   Fn->>Fn: verify token signature, check shape, hash IP
-  Fn->>Db: submit_answer(code, participant, submitId, value, ipHash)
+  Fn->>Db: submit_answer(code, participant, submitId, value, ipHash, position)
   Note over Db: single transaction
-  Db->>Db: rate limit per hashed IP, then per run: upsert counter, reject if over
+  Db->>Db: rate limit per hashed IP: upsert counter, reject if over
   Db->>Db: seen this submit id before? answer as the first time ("ok", left)
+  Db->>Db: rate limit per run: upsert counter, reject if over
+  Db->>Db: was the phone showing another item? "moved" (ADR-024)
   Db->>Db: run live, not frozen, item open, now() within opens_at..closes_at?
   Db->>Db: check the word (1–25 characters as typed) and fold it to its key (ADR-021)
   Db->>Db: insert response ON CONFLICT (participant, submit_id) DO NOTHING

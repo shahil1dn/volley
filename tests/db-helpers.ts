@@ -61,13 +61,15 @@ export async function submit(
 	submitId: string,
 	value: string,
 	ipHash = 'test-ip',
+	position: number | null = null,
 ): Promise<SubmitResult> {
-	const { rows } = await db.query('select public.submit_answer($1, $2, $3, $4, $5) as result', [
+	const { rows } = await db.query('select public.submit_answer($1, $2, $3, $4, $5, $6) as result', [
 		code,
 		participantId,
 		submitId,
 		value,
 		ipHash,
+		position,
 	]);
 	return rows[0].result;
 }

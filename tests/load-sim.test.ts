@@ -11,10 +11,10 @@ import { checkStoredCounts, parseResultsCsv } from '../scripts/lib/load-report.t
 const SECRET_BYPASS = 'bypass-secret-VALUE-0123';
 const PASSWORD = 'host-password-VALUE-4567';
 
-type World = { types: string[]; position: number; itemState: string; status: string; version: number; words: Map<string, number>; votes: Map<string, number>; questions: { id: number; text: string; votes: number }[]; seen: Set<string>; posts: number; shown: number | null; badBypass: number };
+type World = { types: string[]; position: number; itemState: string; status: string; version: number; words: Map<string, number>; votes: Map<string, number>; questions: { id: number; text: string; votes: number }[]; seen: Set<string>; posts: number; shown: number | null; badBypass: number; misplaced: number; unguarded: number };
 
 function fakeApp(over: { protectionOn?: boolean } = {}) {
-	const world: World = { types: ['word_cloud', 'poll', 'qna'], position: 0, itemState: 'closed', status: 'lobby', version: 1, words: new Map(), votes: new Map(), questions: [], seen: new Set(), posts: 0, shown: null, badBypass: 0 };
+	const world: World = { types: ['word_cloud', 'poll', 'qna'], position: 0, itemState: 'closed', status: 'lobby', version: 1, words: new Map(), votes: new Map(), questions: [], seen: new Set(), posts: 0, shown: null, badBypass: 0, misplaced: 0, unguarded: 0 };
 	let toggle = 0;
 	let phones = 0;
 	const voted = new Set<string>();
@@ -76,6 +76,7 @@ function fakeApp(over: { protectionOn?: boolean } = {}) {
 				}
 				return send(response, 200, { status: 'ok', voted: true, votes: question.votes });
 			}
+			if (data.position !== world.position) world.misplaced++;
 			if (!world.seen.has(data.submitId)) {
 				world.seen.add(data.submitId);
 				const type = world.types[world.position];
@@ -95,7 +96,8 @@ function fakeApp(over: { protectionOn?: boolean } = {}) {
 			return send(response, 200, '﻿' + rows.map((row) => row.join(',')).join('\r\n') + '\r\n');
 		}
 		if (request.method === 'GET') return send(response, 200, { shown: world.shown });
-		const { action } = JSON.parse(body);
+		const { action, key } = JSON.parse(body);
+		if (action === 'next' && key !== String(world.position)) world.unguarded++;
 		if (action === 'open') { world.status = 'live'; world.itemState = 'open'; }
 		else if (action === 'close') world.itemState = 'closed';
 		else if (action === 'next') { world.position++; world.itemState = 'closed'; }
@@ -133,6 +135,8 @@ test('the simulation stores every answer exactly once even when replies are lost
 		assert.ok(result.samples.some((s) => s.route === 'state' && s.generation !== undefined));
 		for (const route of ['sign-in', 'start-session', 'page', 'join', 'state', 'answer', 'host-view', 'host-action', 'export']) assert.ok(result.samples.some((s) => s.route === route), `no ${route} request`);
 		assert.equal(world.badBypass, 0, 'every request carried the bypass header');
+		assert.equal(world.misplaced, 0, 'every answer names the activity it is for, as the phone page does');
+		assert.equal(world.unguarded, 0, 'every Next names the step it was pressed on, as the control page does');
 		assert.equal(world.status, 'ended');
 		// Secrets: nothing the script returns holds the password or the bypass secret.
 		const everything = JSON.stringify(result);

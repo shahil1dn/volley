@@ -102,6 +102,61 @@ test('A18: an upvote counts once per person, a retry changes nothing, and undo t
 	});
 });
 
+// ADR-024: the phone sends an upvote again when the reply is lost.
+test('a resend of a saved upvote, or of taking one back, is answered ok in a room at its limit, and costs the room nothing', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const qna = await openQna();
+		await ask(qna.code, 'saved');
+		await ask(qna.code, 'other');
+		const [saved, other] = [await idOf(qna.code, 'saved'), await idOf(qna.code, 'other')];
+		const [me, changedMyMind] = [randomUUID(), randomUUID()];
+		await vote(qna.code, me, saved, true);
+		await vote(qna.code, changedMyMind, saved, true);
+		await vote(qna.code, changedMyMind, saved, false);
+		const roomKey = `run:${qna.runId}`;
+		await db.query('update public.rate_limits set count = 600 where key = $1', [roomKey]);
+
+		assert.deepEqual(await vote(qna.code, me, saved, true), { status: 'ok', voted: true, votes: 1 });
+		assert.deepEqual(await vote(qna.code, changedMyMind, saved, false), { status: 'ok', voted: false, votes: 1 });
+		assert.equal((await db.query('select count from public.rate_limits where key = $1', [roomKey])).rows[0].count, 600);
+
+		// Anything that would change a vote still meets the room's limit.
+		assert.equal((await vote(qna.code, me, other, true)).status, 'rate_limited');
+		assert.equal((await vote(qna.code, me, saved, false)).status, 'rate_limited');
+		assert.equal((await vote(qna.code, randomUUID(), saved, true)).status, 'rate_limited');
+		assert.deepEqual(await mainList(qna.code), [['saved', 1], ['other', 0]]);
+	});
+});
+
+test('a resend of a saved upvote is still ok once the Q&A has closed, but not from another room', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const [qna, elsewhere] = [await openQna(), await openQna()];
+		await ask(qna.code, 'saved');
+		const id = await idOf(qna.code, 'saved');
+		const me = randomUUID();
+		await vote(qna.code, me, id, true);
+		assert.equal((await vote(elsewhere.code, me, id, true)).status, 'closed');
+		assert.equal((await act(qna.userId, qna.code, 'close')).status, 'ok');
+		assert.deepEqual(await vote(qna.code, me, id, true), { status: 'ok', voted: true, votes: 1 });
+		assert.equal((await vote(qna.code, randomUUID(), id, true)).status, 'closed', 'a new upvote');
+	});
+});
+
+test('resends of a saved upvote still count against their address, and stop at its limit', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const qna = await openQna();
+		await ask(qna.code, 'saved');
+		const id = await idOf(qna.code, 'saved');
+		const me = randomUUID();
+		await vote(qna.code, me, id, true, db, 'replayer');
+		await vote(qna.code, me, id, true, db, 'replayer');
+		const { rows } = await db.query(`select count from public.rate_limits where key = 'ip:replayer'`);
+		assert.deepEqual(rows, [{ count: 2 }]);
+		await db.query(`update public.rate_limits set count = 2000 where key = 'ip:replayer'`);
+		assert.equal((await vote(qna.code, me, id, true, db, 'replayer')).status, 'rate_limited');
+	});
+});
+
 test('the main list sorts by votes, then oldest first', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const qna = await openQna();

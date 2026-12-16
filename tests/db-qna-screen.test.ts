@@ -273,20 +273,20 @@ test('switching activity and coming back finds the same question on screen; each
 		await next(s);
 		assert.equal(await shownText(s), 'One?');
 
-		await act(s, 'next');
+		await act(s, 'next', null);
 		const onCloud = await state(s);
 		assert.equal(onCloud.shown, null, 'a word cloud has no question on screen');
 		assert.equal(onCloud.waiting, 0);
 
-		await act(s, 'next');
+		await act(s, 'next', null);
 		await act(s, 'open');
 		await ask(s, 'Other room?', 1);
 		assert.equal(await shownText(s), null, 'the second Q&A starts clear');
 		await next(s);
 		assert.equal(await shownText(s), 'Other room?');
 
-		await act(s, 'back');
-		await act(s, 'back');
+		await act(s, 'back', null);
+		await act(s, 'back', null);
 		const home = await state(s);
 		assert.equal(home.shown[1], 'One?', 'back where it was left');
 		assert.equal(home.waiting, 1);
