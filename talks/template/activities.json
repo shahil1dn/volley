@@ -1,0 +1,9 @@
+[
+	{ "after": "quiz#1", "type": "poll", "prompt": "The quiz question, up to 140 characters?", "options": ["Option A", "Option B", "Option C", "The joke option"] },
+	{ "after": "point", "type": "word_cloud", "prompt": "One word for how you feel about this?" },
+	{ "after": "two-up", "type": "feedback", "prompt": "How did today go?", "questions": [
+		{ "text": "Overall, how was today?", "scale": "stars" },
+		{ "text": "How useful was it?", "scale": "words" }
+	] },
+	{ "after": "two-up", "type": "qna", "prompt": "Anything still unclear? Ask before you go." }
+]

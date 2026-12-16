@@ -1,0 +1,47 @@
+/* A plain look for a 1920x1080 slide. The colours and fonts (--paper, --ink, --accent, --font…) come from
+   src/lib/brand.ts, put into every slide by the laptop tool, so a talk matches the rest of the app. */
+section {
+  isolation: isolate;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  padding: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+section.split { flex-direction: row; align-items: center; gap: 80px; }
+section.center { justify-content: center; }
+section.spread { justify-content: space-between; }
+/* A section divider: the accent across the whole screen. */
+section.divider { background: var(--accent); color: var(--on-accent); }
+
+h1, h2, h3 { font-family: var(--font-display); font-weight: var(--display-weight); }
+h1 { font-size: 140px; line-height: 1.05; }
+h2 { font-size: 80px; line-height: 1.1; }
+h3 { font-size: 44px; line-height: 1.15; }
+
+.col { flex: 1; display: flex; flex-direction: column; gap: 40px; }
+.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.lede, .hero-lede { font-size: 44px; line-height: 1.35; color: var(--muted); }
+.divider .hero-lede { color: inherit; }
+.body { font-size: 32px; line-height: 1.4; color: var(--muted); }
+.source { font-size: 24px; line-height: 1.35; color: var(--muted); }
+.hl { color: var(--accent); }
+
+/* Cards, side by side */
+.grid { display: grid; gap: 28px; }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { display: flex; flex-direction: column; gap: 16px; background: var(--surface); padding: 44px 48px; border-radius: 16px; }
+.card.hot { background: var(--accent); color: var(--on-accent); }
+.card-text { font-size: 36px; line-height: 1.4; }
+
+/* Big numbers */
+.big { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 200px; line-height: 1; color: var(--accent); }
+.big-cap { font-size: 36px; line-height: 1.35; }
+
+/* Click to reveal */
+.fragment { opacity: 0; }
+.fragment.visible { opacity: 1; transition: opacity 400ms ease; }
