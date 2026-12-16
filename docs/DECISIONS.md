@@ -885,3 +885,16 @@ Migration 0023.
 - **Rolling the app back past this leaves polls without bars.** An app from before 0023 has no Show results for a
   poll, so on this database its polls never show results. Checked 7 Dec by running the app from before slides against a
   database with 0021 to 0025: only its two tests of live poll bars failed.
+
+## ADR-023: The projector shows where the Q&A is, "Question 2 of 5" (2026-12-07)
+
+The owner asked for the projector's Q&A to show the room where it is, with a row of dots that follows Next and
+Previous, in place of "3 more waiting". Migration 0024; the count was corrected in 0025.
+
+- **`get_state` gives `shownTurn` and `asked`.** `shownTurn` is the on-screen question's place among those put up so
+  far; `asked` is every question that has been up or still can be: not hidden, and either shown before or not yet
+  answered. A question marked answered before it was ever shown never comes up, so it isn't counted (0025). With
+  nothing on screen, no position is shown.
+- **The host's phone counts the same way**, so the phone and the projector agree on "of 5".
+- **Not capped**: `asked` counts every question of the item on each state read, unlike `waiting`'s count that stops
+  at 101. A room's questions are few, and the state is cached for a second at the edge (ADR-004).

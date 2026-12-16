@@ -79,7 +79,12 @@ test('one question at a time, most votes first, with progress, a highlighted row
 		await control.getByRole('button', { name: 'Next question' }).click();
 		await expect(onScreen.getByText(text)).toBeVisible({ timeout: 3000 });
 		await expect(onScreen.getByText(votes)).toBeVisible();
-		await expect(onScreen.getByText(n === 2 ? 'No more questions waiting' : `${2 - n} more waiting`)).toBeVisible();
+		// Where the room is, as the host's phone counts it: the words, and a dot each with this one marked.
+		await expect(onScreen.getByText(`Question ${n + 1} of 3`)).toBeVisible();
+		await expect(onScreen.locator('.qna1__dots li')).toHaveCount(3);
+		await expect(onScreen.locator('.qna1__dots li.qna1__dot--done')).toHaveCount(n);
+		await expect(onScreen.locator('.qna1__dots li').nth(n)).toHaveClass(/qna1__dot--now/);
+		await expect(projector.locator('.host__count'), 'the join box counts the same questions').toHaveText('3 questions');
 		await expect(control.getByText(`On screen: ${n + 1} of 3 · ${2 - n} waiting`)).toBeVisible();
 		await expect(row(text), 'highlighted, with a word as well as a ring').toHaveAttribute('aria-current', 'true');
 		await expect(row(text).getByText('On screen', { exact: true })).toBeVisible();
@@ -94,6 +99,7 @@ test('one question at a time, most votes first, with progress, a highlighted row
 	// Previous steps back through them, without un-answering anything.
 	await control.getByRole('button', { name: 'Previous question' }).click();
 	await expect(onScreen.getByText('Which model first?')).toBeVisible({ timeout: 3000 });
+	await expect(onScreen.getByText('Question 2 of 3'), 'going back steps back through the count too').toBeVisible();
 	await control.getByRole('button', { name: 'Previous question' }).click();
 	await expect(onScreen.getByText('Is it safe?')).toBeVisible({ timeout: 3000 });
 	await control.getByRole('button', { name: 'Previous question' }).click();

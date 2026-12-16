@@ -302,8 +302,37 @@ test('what reaches the projector is a question\'s id, text and votes, and nothin
 		assert.equal(shown.length, 3);
 		assert.deepEqual([typeof shown[0], shown[1], shown[2]], ['number', 'A?', 1]);
 		assert.deepEqual(Object.keys(await state(s)).sort(), [
-			'closesAt', 'code', 'currentPosition', 'hostName', 'item', 'itemState', 'opensAt', 'players', 'questions', 'responses', 'serverNow', 'shown', 'status', 'tallies', 'version', 'waiting',
+			'asked', 'closesAt', 'code', 'currentPosition', 'hostName', 'item', 'itemState', 'opensAt', 'players', 'questions', 'responses', 'serverNow', 'shown', 'shownTurn', 'status', 'tallies', 'version', 'waiting',
 		]);
+	});
+});
+
+// The projector says "Question 2 of 5" (0024): the place of the question on screen among those put up so far,
+// out of every question asked and still visible. The same numbers as the host's "On screen: 2 of 5".
+test('the state says which question of how many is on screen, as the host sees it', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const s = await liveSession();
+		const place = async () => {
+			const { shownTurn, asked } = await state(s);
+			return [shownTurn, asked];
+		};
+		await ask(s, 'A?', 3);
+		const b = await ask(s, 'B?', 2);
+		await ask(s, 'C?', 1);
+		assert.deepEqual(await place(), [null, 3], 'nothing up yet');
+		await next(s);
+		assert.deepEqual(await place(), [1, 3]);
+		await next(s);
+		assert.deepEqual(await place(), [2, 3], 'the one before it, answered, still counts');
+		await back(s);
+		assert.deepEqual(await place(), [1, 3]);
+		await next(s);
+		await next(s);
+		assert.deepEqual(await place(), [3, 3]);
+		await ask(s, 'D?');
+		assert.deepEqual(await place(), [3, 4], 'a new question adds to the total');
+		await act(s, 'hide', String(b));
+		assert.deepEqual(await place(), [2, 3], 'a hidden question leaves both counts');
 	});
 });
 

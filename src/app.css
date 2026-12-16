@@ -357,6 +357,16 @@ body:has(.host) { background: var(--projector-texture, none) center / cover no-r
 .qna1__count { margin: 0; font-size: calc(var(--fit, 1) * clamp(32px, 5vw, 100px)); font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .qna1__hint { margin: 0; font-size: clamp(18px, 2.2vw, 40px); color: var(--muted); }
 .qna1__more { margin: 0; font-size: clamp(16px, 1.9vw, 34px); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Where the room is among the questions: one dot each, those already up filled, the one up now a longer
+   accent pill, as a deck's progress dots read. */
+/* Read from the back of the room: the words at the hint's size, and every dot at least 3:1 on the page
+   (to come: --border; already up: --muted; now: --accent). */
+.qna1__place { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(8px, 1vw, 20px) clamp(16px, 1.8vw, 36px); }
+.qna1__place .qna1__more { font-size: clamp(18px, 2.2vw, 40px); }
+.qna1__dots { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: clamp(8px, 0.8vw, 16px); }
+.qna1__dots li { width: clamp(12px, 1.1vw, 22px); height: clamp(12px, 1.1vw, 22px); border-radius: 999px; background: var(--border); }
+.qna1__dots .qna1__dot--done { background: var(--muted); }
+.qna1__dots .qna1__dot--now { width: clamp(36px, 3.2vw, 64px); background: var(--accent); }
 
 @keyframes pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

@@ -394,7 +394,7 @@ test('A21: the workshop flow: a word cloud, then Q&A with asks, upvotes, hide an
 	const onScreen = projector.getByRole('region', { name: 'Question on screen' });
 	await expect(onScreen.getByText('Is AI safe?')).toBeVisible({ timeout: 3000 });
 	await expect(onScreen.getByText('2 votes')).toBeVisible();
-	await expect(onScreen.getByText('1 more waiting')).toBeVisible();
+	await expect(onScreen.getByText('Question 1 of 2')).toBeVisible();
 	await expect(projector.getByText('What is RAG?'), 'the others stay off the screen').toHaveCount(0);
 	await expect(control.getByText('On screen: 1 of 2 · 1 waiting')).toBeVisible();
 	await expect(phones[1].locator('.question', { hasText: 'Is AI safe?' })).toContainText('On screen now', { timeout: 5000 });
@@ -406,9 +406,9 @@ test('A21: the workshop flow: a word cloud, then Q&A with asks, upvotes, hide an
 	await expect(upvote(phones[0], 'Is AI safe?')).toHaveAttribute('aria-pressed', 'false');
 	await expect(onScreen.getByText('1 vote', { exact: true })).toBeVisible({ timeout: 3000 });
 
-	// Hiding another question changes what is waiting, not what is on screen.
+	// Hiding another question changes how many there are, not what is on screen.
 	await control.getByRole('button', { name: 'Hide “What is RAG?”' }).click();
-	await expect(onScreen.getByText('No more questions waiting')).toBeVisible({ timeout: 3000 });
+	await expect(onScreen.getByText('Question 1 of 1')).toBeVisible({ timeout: 3000 });
 	await expect(phones[2].getByText('What is RAG?')).toHaveCount(0, { timeout: 5000 });
 	await control.getByRole('button', { name: 'Next question' }).click();
 	await expect(control.getByText('No more questions are waiting.')).toBeVisible();

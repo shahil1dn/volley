@@ -54,8 +54,14 @@
 	// The projector shows one question at a time, chosen by the host; phones see the whole list.
 	const shown = $derived(room?.shown ?? null);
 	const waiting = $derived(room?.waiting ?? 0);
-	const waitingLabel = $derived(`${waitingCount(waiting)} more waiting`);
-	const count = $derived(isQna ? (room?.questions ?? []).length : isFeedback || isPoll ? responses : answers);
+	// "Question 2 of 5" and a dot for each question (0024), so the room can follow the host from the first
+	// question to the last. Past a row's worth of dots the words alone say it.
+	const turn = $derived(room?.shownTurn ?? null);
+	const asked = $derived(room?.asked ?? 0);
+	const MOST_DOTS = 20;
+	const dots = $derived(turn !== null && asked <= MOST_DOTS ? Array.from({ length: asked }, (_, d) => d + 1) : []);
+	// A Q&A counts every question asked, answered or not, so the box agrees with "Question 2 of 5".
+	const count = $derived(isQna ? asked : isFeedback || isPoll ? responses : answers);
 	const countNoun = $derived(
 		isQna ? (count === 1 ? 'question' : 'questions')
 		: isPoll ? (count === 1 ? 'vote' : 'votes')
@@ -257,7 +263,14 @@
 					<p class="qna1__text">{shown[1]}</p>
 					<p class="qna1__votes">{shown[2]} {shown[2] === 1 ? 'vote' : 'votes'}</p>
 				</div>
-				<p class="qna1__more">{waiting > 0 ? waitingLabel : 'No more questions waiting'}</p>
+				<div class="qna1__place">
+					{#if dots.length > 0}
+						<ol class="qna1__dots" aria-hidden="true">
+							{#each dots as dot (dot)}<li class:qna1__dot--done={dot < turn!} class:qna1__dot--now={dot === turn}></li>{/each}
+						</ol>
+					{/if}
+					{#if turn !== null}<p class="qna1__more">Question {turn} of {asked}</p>{/if}
+				</div>
 			</section>
 		{:else if waiting > 0}
 			<section class="qna1" aria-label="Questions waiting">
