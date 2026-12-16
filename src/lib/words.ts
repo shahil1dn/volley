@@ -26,11 +26,13 @@ export function countWords(texts: string[]): WordCount[] {
 
 // A word's size in vw, ported from the prototype (measured to fit at 1280×720
 // and 1024×768). Many distinct words need smaller type to fit one screen. The
-// projector and the PNG export both size words with this.
+// projector and the PNG export both size words with this. Size grows in step
+// with the share of the top word's count (it was the square root, which drew
+// a word said once two thirds as big as one said three times).
 export function wordSizeVw(count: number, biggest: number, distinct: number): number {
   const smallest = 1.4;
   const largest = Math.max(3.5, 8 - distinct * 0.08);
-  return smallest + (largest - smallest) * Math.sqrt(count / biggest);
+  return smallest + (largest - smallest) * (count / biggest);
 }
 
 // Places the biggest word in the middle and alternates the rest outwards, so
