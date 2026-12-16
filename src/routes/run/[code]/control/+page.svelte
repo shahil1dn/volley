@@ -5,6 +5,8 @@
 	import { feedbackResults, formatAverage, formQuestions, pointLabel, ratingLabel } from '$lib/feedback';
 	import Brand from '$lib/Brand.svelte';
 	import { brand } from '$lib/brand';
+	import QRCode from 'qrcode';
+	import { ACTIVITY_TYPES } from '$lib/session-limits';
 
 	let { data } = $props();
 
@@ -25,6 +27,8 @@
 		responses: number;
 		// A feedback form shown once in this run: it can't take answers again (ADR-018).
 		formShown: boolean;
+		// The item after this one, so the host sees it coming (0021); null on the last.
+		next: { type: string; prompt: string | null } | null;
 	};
 
 	const POLL_MS = 2000;
@@ -48,6 +52,32 @@
 	// Refreshes that failed in a row, and whether the server said the host is signed out.
 	let failedPolls = $state(0);
 	let signedOut = $state(false);
+	// The phone remote: a QR code of a pairing link, shown here on the host's own screen
+	// only when asked for, never on the projector. The link works for 10 minutes.
+	let pairSvg = $state<string | null>(null);
+	let pairError = $state('');
+	let pairTimer: ReturnType<typeof setTimeout> | undefined;
+	function hidePair() {
+		clearTimeout(pairTimer);
+		pairSvg = null;
+	}
+	async function showPair() {
+		hidePair();
+		pairError = '';
+		try {
+			const response = await fetch('/api/host/pair', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ code: data.code }),
+			});
+			const result = (await response.json()) as { status: string; link?: string };
+			if (!response.ok || !result.link) throw new Error(result.status);
+			pairSvg = await QRCode.toString(result.link, { type: 'svg', margin: 1 });
+			pairTimer = setTimeout(hidePair, 10 * 60 * 1000);
+		} catch {
+			pairError = "Couldn't make a phone link. Try again.";
+		}
+	}
 	// The account is signed in but is no longer a host (removed while the page was open).
 	let notHost = $state(false);
 
@@ -61,6 +91,10 @@
 	const isPoll = $derived(view?.item?.type === 'poll');
 	const isQna = $derived(view?.item?.type === 'qna');
 	const isThanks = $derived(view?.item?.type === 'thanks');
+	const isSlide = $derived(view?.item?.type === 'slide');
+	// The host's speaker notes: only ever in the host view, never the public state (0021).
+	const notes = $derived(typeof view?.item?.settings.notes === 'string' ? view.item.settings.notes : '');
+	const TYPE_NAMES: Record<string, string> = { ...Object.fromEntries(ACTIVITY_TYPES), slide: 'Slide' };
 	const isFeedback = $derived(view?.item?.type === 'feedback');
 	// The host sees a form's results live, before the projector does.
 	const results = $derived(isFeedback ? feedbackResults(formQuestions(view?.item?.settings), view?.tallies ?? []) : []);
@@ -168,11 +202,18 @@
 		<div class="control__top" role="group" aria-label="Status and main action">
 			<dl class="status" aria-live="polite">
 				<div class="status__item"><dt>Session</dt><dd>{SESSION_LABELS[view.status] ?? view.status}</dd></div>
-				<div class="status__item"><dt>Answers</dt><dd>{isThanks ? 'None' : (ANSWER_LABELS[answers ?? ''] ?? answers)}</dd></div>
-				<div class="status__item"><dt>Activity</dt><dd>{view.currentPosition + 1} of {view.itemCount}</dd></div>
+				<div class="status__item"><dt>Answers</dt><dd>{isThanks || isSlide ? 'None' : (ANSWER_LABELS[answers ?? ''] ?? answers)}</dd></div>
+				<div class="status__item"><dt>Step</dt><dd>{view.currentPosition + 1} of {view.itemCount}</dd></div>
 			</dl>
 			<div class="control__main">
-				{#if isThanks}
+				{#if (isSlide || isThanks) && view.status === 'lobby'}
+					<!-- Nothing to open on a slide, so Start is what puts the session live (0021). -->
+					<button class="btn" disabled={busy} onclick={() => act('start')}>Start session</button>
+				{:else if isSlide}
+					<!-- On a slide the one thing to do is move: Next is the big button, Previous beside it. -->
+					<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back')}>Previous</button>
+					<button class="btn" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next')}>Next</button>
+				{:else if isThanks}
 					<!-- Nothing is answered on a thank-you slide: it is on screen as soon as it is reached. -->
 					<p class="hint">On screen now. Nothing to answer.</p>
 				{:else if isQna && view.status === 'lobby'}
@@ -203,6 +244,25 @@
 				{/if}
 			</div>
 		</div>
+		{#if notes}
+			<section class="control__notes" aria-label="Speaker notes">
+				<h2>Notes</h2>
+				<p>{notes}</p>
+			</section>
+		{/if}
+		<p class="hint">{view.next ? `Up next: ${TYPE_NAMES[view.next.type] ?? view.next.type} · ${view.next.prompt ?? ''}` : 'This is the last item.'}</p>
+		{#if data.canPair && !ended}
+			<section class="control__pair" aria-label="Phone remote">
+				{#if pairSvg}
+					<div class="host__qr control__pairQr" role="img" aria-label="QR code to control this session from your phone">{@html pairSvg}</div>
+					<p class="hint">Scan with your phone to control this session. No password needed. Works for 10 minutes. <strong>Keep it off the projector.</strong></p>
+					<button class="btn btn--quiet" onclick={hidePair}>Hide</button>
+				{:else}
+					<button class="btn btn--quiet" onclick={showPair}>Use my phone as the remote</button>
+					{#if pairError}<p class="error" role="alert">{pairError}</p>{/if}
+				{/if}
+			</section>
+		{/if}
 		<p class="hint">
 			Projector: <a href="/run/{data.code}" target="_blank" rel="noopener">open the projector view</a>. Phones join at
 			{data.joinUrl}
@@ -222,13 +282,16 @@
 					</div>
 				</div>
 			{/if}
-			<div class="control__group" role="group" aria-labelledby="group-activity">
-				<span class="label" id="group-activity">Activity</span>
-				<div class="control__row">
-					<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back')}>Previous</button>
-					<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next')}>Next</button>
+			<!-- A slide's Previous and Next are already the pinned main action: a second pair here would be two Nexts. -->
+			{#if !isSlide}
+				<div class="control__group" role="group" aria-labelledby="group-activity">
+					<span class="label" id="group-activity">Step</span>
+					<div class="control__row">
+						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition === 0} onclick={() => act('back')}>Previous</button>
+						<button class="btn btn--quiet" disabled={busy || !live || view.currentPosition >= view.itemCount - 1} onclick={() => act('next')}>Next</button>
+					</div>
 				</div>
-			</div>
+			{/if}
 			<div class="control__group" role="group" aria-labelledby="group-input">
 				<span class="label" id="group-input">Input</span>
 				<div class="control__row">
@@ -293,7 +356,7 @@
 					</tbody>
 				</table>
 			{/each}
-		{:else if !isThanks}
+		{:else if !isThanks && !isSlide}
 			<h2>{isPoll ? 'Votes' : 'Words'}</h2>
 			{#if view.tallies.length === 0}
 				<p class="hint">No answers yet.</p>

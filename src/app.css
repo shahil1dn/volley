@@ -173,8 +173,10 @@ fieldset.stack { border: 0; padding: 0; min-width: 0; margin: 0; }
   height: 100svh; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr);
   padding: clamp(16px, 3vw, 48px); gap: clamp(16px, 2.5vw, 48px);
 }
-/* Placed, not auto-placed, so the thank-you slide can share its row without pushing it down. */
-.host__top { grid-row: 1; grid-column: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: clamp(16px, 3vw, 48px); }
+/* Placed, not auto-placed, so the thank-you slide can share its row without pushing it down.
+   The join box keeps to a little over half the row, which a live address never reaches: a long one
+   (a preview's) wraps inside it instead of squeezing the question into a column one word wide. */
+.host__top { grid-row: 1; grid-column: 1; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: start; gap: clamp(16px, 3vw, 48px); }
 /* A narrow window (a laptop split-screen, a phone): the join box goes under the question. */
 @media (max-width: 720px) { .host__top { grid-template-columns: minmax(0, 1fr); } }
 .host__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -190,10 +192,11 @@ fieldset.stack { border: 0; padding: 0; min-width: 0; margin: 0; }
 }
 /* Sized for the back of a lecture theatre, not a laptop. */
 /* White behind the code whatever the paper colour: scanners want dark on light. */
-.host__qr { width: clamp(120px, 16vw, 320px); line-height: 0; padding: 8px; background: #fff; border-radius: 8px; }
+.host__qr { flex: none; width: clamp(120px, 16vw, 320px); line-height: 0; padding: 8px; background: #fff; border-radius: 8px; }
 .host__qr svg { display: block; width: 100%; height: auto; }
 .host__joinText { font-size: clamp(16px, 1.9vw, 34px); color: var(--muted); }
-.host__url { font-size: clamp(18px, 2.1vw, 40px); color: var(--ink); font-weight: 600; }
+.host__url { font-size: clamp(18px, 2.1vw, 40px); color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.host__url--long { font-size: clamp(16px, 1.6vw, 30px); }
 /* The thank-you slide: the message large in the middle, the copy's link as a QR under it. */
 /* With no link, the message alone spans the header's row too, so it sits in the middle of the
    whole screen (the header has nothing to press); a QR code and address stay below the header. */
@@ -413,6 +416,17 @@ fieldset.stack { border: 0; padding: 0; min-width: 0; margin: 0; }
   .control__main { flex-wrap: wrap; }
   .control__note { flex: 1 1 100%; }
 }
+
+/* ---------- control: a slide's speaker notes (0021) ---------- */
+/* Read at a glance on a phone held low: large, line breaks kept. */
+.control__notes { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.control__notes h2 { margin: 0 0 8px; }
+.control__notes p { margin: 0; white-space: pre-wrap; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* ---------- control: the phone remote's QR code (shown on the host's screen only) ---------- */
+.control__pair { margin-top: 16px; display: grid; gap: 12px; justify-items: start; }
+.control__pair .control__pairQr { width: 220px; }
+.control__pairQr svg { display: block; width: 100%; height: auto; }
 
 /* ---------- control: a feedback form's live results ---------- */
 /* One small table per question: its scale's points across, the count under each. */

@@ -143,6 +143,44 @@ test('the projector fits a full cloud on screen at 1280×720 and 1024×768', asy
 	}
 });
 
+// The join address is as long as the site's own: a Vercel preview's runs to about 60 characters, more
+// than twice a short one. It once took nine tenths of the header, squeezing the question into a column
+// one word wide and the cloud into a strip at the bottom (rehearsal, 6 Dec). The join box now keeps to a
+// little over half the header and a long address wraps inside it; a short one stays on one line, as
+// before. Any name under .localhost reaches this dev server, so the address is as long as the name visited.
+test('a long join address wraps in its box, and the question and answers keep their room', async ({ browser }) => {
+	const room = await makeRun(db, { settings: { prompt: 'One word for how you feel about this?' } });
+	rooms.push(room);
+	const origins = { short: 'http://volley.localhost:5174', long: 'http://volley-abc123def-someone-example-1-projects.localhost:5174' };
+	for (const [length, origin] of Object.entries(origins)) {
+		for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+			const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+			await page.goto(`${origin}/run/${room.code}`);
+			await expect(page.locator('.host__url')).toHaveText(`${new URL(origin).host}/j/${room.code}`);
+			const layout = await page.evaluate(() => {
+				const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+				const text = document.createRange();
+				text.selectNodeContents(document.querySelector('.host__url')!);
+				return {
+					questionShare: box('.host__lead').width / box('.host__top').width,
+					headerShare: box('.host__top').height / innerHeight,
+					urlLines: new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size,
+					urlInside: box('.host__url').right <= box('.host__join').right + 0.5,
+					pageScrolls: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth,
+				};
+			});
+			const at = `${length} address at ${width}x${height}`;
+			expect(layout.questionShare, `${at}: the question keeps its share of the header`).toBeGreaterThan(0.4);
+			expect(layout.headerShare, `${at}: the header leaves most of the screen to the answers`).toBeLessThan(0.45);
+			expect(layout.urlInside, `${at}: the address stays inside its box`).toBe(true);
+			expect(layout.pageScrolls, at).toBe(false);
+			if (length === 'short') expect(layout.urlLines, `${at}: a short address stays on one line`).toBe(1);
+			else expect(layout.urlLines, `${at}: a long address wraps`).toBeGreaterThan(1);
+			await page.context().close();
+		}
+	}
+});
+
 // RFC 4180, enough to read the export back: quoted fields may hold commas,
 // doubled quotes and line breaks.
 function parseCsv(text: string): string[][] {
@@ -310,7 +348,7 @@ test('A21: the workshop flow: a word cloud, then Q&A with asks, upvotes, hide an
 		{ type: 'Q&A', question: 'Ask us anything' },
 	]);
 	await control.getByRole('button', { name: 'Open answers' }).click();
-	await expect(statusValue(control, 'Activity')).toHaveText('1 of 2');
+	await expect(statusValue(control, 'Step')).toHaveText('1 of 2');
 
 	const projector = await laptop.newPage();
 	await projector.goto(`/run/${code}`);
@@ -323,7 +361,7 @@ test('A21: the workshop flow: a word cloud, then Q&A with asks, upvotes, hide an
 	await control.getByRole('button', { name: 'Next', exact: true }).click();
 	await control.getByRole('button', { name: 'Open answers' }).click();
 	await expect(statusValue(control, 'Answers')).toHaveText('Open');
-	await expect(statusValue(control, 'Activity')).toHaveText('2 of 2');
+	await expect(statusValue(control, 'Step')).toHaveText('2 of 2');
 	for (const phone of phones) await expect(phone.getByRole('heading', { name: 'Ask us anything' })).toBeVisible({ timeout: 5000 });
 
 	async function ask(phone: Page, question: string) {

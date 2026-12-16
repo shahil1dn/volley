@@ -6,6 +6,7 @@
 	import { centreOut, wordSizeVw } from '$lib/words';
 	import Brand from '$lib/Brand.svelte';
 	import ThanksBackdrop from '$lib/ThanksBackdrop.svelte';
+	import SlideFrame from '$lib/SlideFrame.svelte';
 	import { brand } from '$lib/brand';
 
 	let { data } = $props();
@@ -32,6 +33,8 @@
 	const mostVotes = $derived(Math.max(1, ...bars.map((bar) => bar.votes)));
 	const isQna = $derived(room?.item?.type === 'qna');
 	const isThanks = $derived(room?.item?.type === 'thanks');
+	// A slide fills the screen, with nothing else on it (0021).
+	const isSlide = $derived(room?.item?.type === 'slide');
 	const isFeedback = $derived(room?.item?.type === 'feedback');
 	const formItems = $derived(isFeedback ? formQuestions(room?.item?.settings) : []);
 	// The state carries a form's ratings only once the host has shown them (ADR-018).
@@ -56,6 +59,10 @@
 		: count === 1 ? 'answer' : 'answers',
 	);
 	const prompt = $derived(typeof room?.item?.settings.prompt === 'string' ? room.item.settings.prompt : '');
+	const address = $derived(data.joinUrl.replace(/^https?:\/\//, ''));
+	// Past this, an address (a Vercel preview's runs to about 60 characters; the live one is 26) is set
+	// smaller, so it wraps onto two lines in the join box rather than four.
+	const LONG_ADDRESS = 32;
 	// Ended takes over the join box instead, so nobody scans into a finished room.
 	const ended = $derived(room?.status === 'ended');
 	const note = $derived(
@@ -143,6 +150,10 @@
 	<title>Room {data.code} · {brand.name}</title>
 </svelte:head>
 
+{#if room && isSlide && !missing && room.status !== 'ended'}
+	<SlideFrame code={data.code} position={room.currentPosition} offline={connectionLost(failedPolls)} />
+{/if}
+
 <main class="host" class:host--two-rows={twoRows}>
 	<header class="host__top">
 		<div class="host__lead">
@@ -159,7 +170,7 @@
 				<div class="host__qr" role="img" aria-label="QR code to join at {data.joinUrl}">{@html data.qrSvg}</div>
 				<div class="host__joinInfo">
 					<p class="host__joinText">Scan, or go to</p>
-					<p class="host__url">{data.joinUrl.replace(/^https?:\/\//, '')}</p>
+					<p class="host__url" class:host__url--long={address.length > LONG_ADDRESS}>{address}</p>
 					<p class="host__code">{data.code}</p>
 					{#if room}<p class="host__count" aria-live="polite">{count} {countNoun}</p>{/if}
 				</div>

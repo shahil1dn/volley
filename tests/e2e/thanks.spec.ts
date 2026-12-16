@@ -103,7 +103,7 @@ test('a session ends on a thank-you slide: nothing to answer, the message on pho
 	expect(projectorAsked, 'no picture before the slide').toEqual([]);
 
 	await page.getByRole('button', { name: 'Next', exact: true }).click();
-	await expect(statusValue(page, 'Activity')).toHaveText('2 of 2');
+	await expect(statusValue(page, 'Step')).toHaveText('2 of 2');
 	await expect(statusValue(page, 'Answers')).toHaveText('None');
 	await expect(page.getByText('On screen now. Nothing to answer.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Open answers' })).toHaveCount(0);

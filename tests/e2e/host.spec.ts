@@ -85,7 +85,7 @@ test('a host signs in, reaches their decks and signs out; the session is httpOnl
 	await page.waitForURL(`${BASE}/`);
 	expect(await hostCookie(page)).toBeUndefined();
 	await page.goto('/decks');
-	await expect(page).toHaveURL(`${BASE}/`);
+	await expect(page).toHaveURL(`${BASE}/?next=%2Fdecks`);
 });
 
 // Found through a flaky poll test: the page's start-up reset a type chosen
@@ -131,7 +131,7 @@ test("a signed-up account that isn't a host gets nowhere (A6)", async ({ page })
 
 test('without a session, host pages send you to sign in and host APIs answer 401', async ({ page }) => {
 	await page.goto('/decks');
-	await expect(page).toHaveURL(`${BASE}/`);
+	await expect(page).toHaveURL(`${BASE}/?next=%2Fdecks`);
 	await expect(page.getByRole('heading', { name: 'Host sign-in' })).toBeVisible();
 	expect((await page.request.get(HOST_API)).status()).toBe(401);
 	expect((await page.request.get('/api/r/ABCDE/host/export')).status()).toBe(401);

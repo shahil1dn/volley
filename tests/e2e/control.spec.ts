@@ -52,12 +52,12 @@ test('the status is labelled, the controls are grouped, and End session stands a
 
 	await expect(statusValue(control, 'Session')).toHaveText('Not started');
 	await expect(statusValue(control, 'Answers')).toHaveText('Closed');
-	await expect(statusValue(control, 'Activity')).toHaveText('1 of 2');
+	await expect(statusValue(control, 'Step')).toHaveText('1 of 2');
 
 	// The main action (Open answers here) lives in the pinned bar with the status, not in a group below.
 	const main = control.getByRole('group', { name: 'Status and main action', exact: true });
 	await expect(control.getByRole('group', { name: 'Answers', exact: true }), 'only Q&A has an Answers group').toHaveCount(0);
-	const activity = control.getByRole('group', { name: 'Activity', exact: true });
+	const activity = control.getByRole('group', { name: 'Step', exact: true });
 	const input = control.getByRole('group', { name: 'Input', exact: true });
 	await expect(main.getByRole('button')).toHaveText(['Open answers']);
 	await expect(activity.getByRole('button')).toHaveText(['Previous', 'Next']);
@@ -122,4 +122,50 @@ test('an upvote shows a tick as well as the fill, and loses both when undone', a
 	await upvote.click();
 	await expect(upvote).toHaveAttribute('aria-pressed', 'false');
 	await expect(upvote.locator('svg.btn__tick')).toHaveCount(0);
+});
+
+// The phone remote on a talk (ADR-019): on a slide, moving on is the only thing to do, so there is one
+// Previous and one Next, pinned at the top. Every other item keeps its Step bar as before.
+test('on a slide the phone has one Previous and one Next, pinned at the top', async ({ browser }) => {
+	const phoneContext = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } });
+	const control = await phoneContext.newPage();
+	await signIn(control, hostEmail, hostPassword);
+	await control.waitForURL('**/decks');
+	const slide = (prompt: string) => ({ type: 'slide', prompt, html: `<p>${prompt}</p>` });
+	const made = await control.request.post('/api/host/sessions', {
+		data: { items: [slide('Cover'), slide('Point'), { type: 'word_cloud', prompt: 'One word for AI?' }, slide('Close')] },
+	});
+	expect(made.status()).toBe(200);
+	await control.goto(`/run/${(await made.json()).code}/control`);
+	const main = control.getByRole('group', { name: 'Status and main action', exact: true });
+	await main.getByRole('button', { name: 'Start session' }).click();
+	const previous = main.getByRole('button', { name: 'Previous', exact: true });
+	const next = main.getByRole('button', { name: 'Next', exact: true });
+
+	const onePair = async (step: string) => {
+		await expect(statusValue(control, 'Step')).toHaveText(step);
+		await expect(main.getByRole('button')).toHaveText(['Previous', 'Next']);
+		await expect(control.getByRole('button', { name: 'Next', exact: true }), `one Next on slide ${step}`).toHaveCount(1);
+		await expect(control.getByRole('button', { name: 'Previous', exact: true })).toHaveCount(1);
+	};
+
+	await onePair('1 of 4');
+	await expect(previous, 'nothing before the first step').toBeDisabled();
+	await next.click();
+	await onePair('2 of 4');
+	await previous.click();
+	await expect(statusValue(control, 'Step'), 'Previous goes back a step').toHaveText('1 of 4');
+	await next.click();
+	await expect(statusValue(control, 'Step')).toHaveText('2 of 4');
+	await next.click();
+
+	await expect(statusValue(control, 'Step')).toHaveText('3 of 4');
+	await expect(main.getByRole('button'), 'a word cloud keeps its own main action').toHaveText(['Open answers']);
+	const stepBar = control.getByRole('group', { name: 'Step', exact: true });
+	await expect(stepBar.getByRole('button')).toHaveText(['Previous', 'Next']);
+	await stepBar.getByRole('button', { name: 'Next', exact: true }).click();
+
+	await expect(statusValue(control, 'Step')).toHaveText('4 of 4');
+	await expect(next, 'nothing after the last step').toBeDisabled();
+	await expect(previous).toBeEnabled();
 });

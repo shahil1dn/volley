@@ -5,16 +5,16 @@ import { PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$env/static/public';
 import { dbCall } from '$lib/server/db';
 import { hasHostSession, startHostSession } from '$lib/server/host-guard';
 import { signInHost } from '$lib/server/host-signin';
-import { hashEmail } from '$lib/server/host-session';
+import { afterSignIn, hashEmail } from '$lib/server/host-session';
 import { hashClientIp } from '$lib/server/participant-token';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ cookies }) => {
-	if (hasHostSession(cookies)) redirect(303, '/decks');
+export const load: PageServerLoad = ({ cookies, url }) => {
+	if (hasHostSession(cookies)) redirect(303, afterSignIn(url.searchParams.get('next')));
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, getClientAddress }) => {
+	default: async ({ request, cookies, getClientAddress, url }) => {
 		const form = await request.formData();
 		const email = String(form.get('email') ?? '').trim().toLowerCase();
 		const password = String(form.get('password') ?? '');
@@ -54,6 +54,6 @@ export const actions: Actions = {
 		if (result.status === 'not_host') return fail(403, { email, message: "That account isn't a host on this Volley." });
 
 		startHostSession(cookies, result.userId, result.issuedAt);
-		redirect(303, '/decks');
+		redirect(303, afterSignIn(url.searchParams.get('next')));
 	},
 };

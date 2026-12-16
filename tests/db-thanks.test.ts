@@ -52,11 +52,17 @@ test("a thank-you slide's message is 1 to 140 characters, like a question", { sk
 	});
 });
 
-test('a session cannot start with a thank-you slide, alone or before other activities', { skip }, async () => {
+test('a session may start on a thank-you slide: Start puts it live without opening answers (0021)', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const host = await makeRun(db);
-		assert.equal((await start(host.userId, [{ type: 'thanks', prompt: 'Thanks' }])).status, 'invalid');
-		assert.equal((await start(host.userId, [{ type: 'thanks', prompt: 'Thanks' }, first])).status, 'invalid');
+		const { code, status } = await start(host.userId, [{ type: 'thanks', prompt: 'Thanks' }, first]);
+		assert.equal(status, 'ok');
+		assert.equal((await act(host.userId, code, 'open')).status, 'illegal');
+		assert.equal((await act(host.userId, code, 'next')).status, 'illegal');
+		assert.equal((await act(host.userId, code, 'start')).status, 'ok');
+		assert.equal((await act(host.userId, code, 'start')).status, 'illegal');
+		const run = (await db.query('select status, item_state, current_position from public.runs where code = $1', [code])).rows[0];
+		assert.deepEqual([run.status, run.item_state, run.current_position], ['live', 'closed', 0]);
 	});
 });
 

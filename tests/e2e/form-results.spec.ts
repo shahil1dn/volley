@@ -122,7 +122,7 @@ test('feedback results: the longest form (6 questions, 140-character title) keep
 	for (const [a, questions] of [SIX, THREE].entries()) {
 		if (a > 0) {
 			await control.getByRole('button', { name: 'Next', exact: true }).click();
-			await expect(statusValue(control, 'Activity')).toHaveText('2 of 2');
+			await expect(statusValue(control, 'Step')).toHaveText('2 of 2');
 		}
 		await control.getByRole('button', { name: 'Open answers' }).click();
 		await expect(statusValue(control, 'Answers')).toHaveText('Open');

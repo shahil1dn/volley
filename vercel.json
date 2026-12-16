@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "sveltekit-1",
-  "crons": [{ "path": "/api/cron/keep-alive", "schedule": "0 9 * * *" }]
+  "crons": [{ "path": "/api/cron/keep-alive", "schedule": "0 9 * * *" }],
+  "headers": [
+    {
+      "source": "/fonts/(.*)",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    }
+  ]
 }

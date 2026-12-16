@@ -173,6 +173,7 @@ test('the host view includes hidden words and full settings', { skip }, async ()
 			questions: [],
 			responses: 0,
 			formShown: false,
+			next: null,
 		});
 	});
 });

@@ -804,3 +804,53 @@ which listed scales as out of scope.
 - **It can come first** in a session: it opens answers like a poll.
 - **The numbers on screen** are worked out in `src/lib/feedback.ts` from the tallies: per question, the count for
   each point of its scale and the average, rounded half up to one decimal with whole-number arithmetic.
+
+## ADR-019: A slide is an item whose page is fetched apart from the shared state and shown in a sandboxed frame (2026-12-05)
+
+The owner asked for one session to hold a whole talk: slides between the activities, driven from a phone, shown on a
+lecture-room PC. Migration 0021.
+
+- **A slide is an item type, `slide`**: a title (`prompt`, 1 to 140 characters, for the host's list), a page of HTML
+  (up to 64 KiB) and speaker notes (up to 8,000 characters). Nothing is answered on it. Sessions hold up to 150 items (owner, 5 Dec: headroom).
+- **The page and notes stay out of `get_state`.** Every phone polls that state, so 46 slides of HTML there would cost
+  every poll, and the notes are the host's own. The projector fetches a page once, from
+  `/api/r/[code]/slide/[position]` (`get_slide`), which serves only a slide the room has reached: nobody can read
+  ahead to a quiz answer. Once served it stays servable, so the CDN keeps it. Notes are in `host_view` only.
+- **Slide HTML is untrusted.** The projector shows it in an `<iframe sandbox>` with no permissions, plus a content
+  policy inside that allows only this site's pictures, fonts and styles. It is sent as JSON, never served as a page
+  of this site. The builder also strips scripts, handlers and embeds. Fonts load across the sandbox's opaque origin,
+  so `/fonts/*` sends `Access-Control-Allow-Origin: *` (vercel.json).
+- **A session may start on anything.** `host_action('start')` puts a lobby session live without opening answers.
+- **Slides arrive whole, as JSON**, from the laptop tool (`scripts/talk/volley.ts`) through `POST /api/host/sessions`,
+  which a signed-in host's cookie guards like every `/api/host` path. The /decks form doesn't offer slides.
+- **A slide's click-by-click reveals** (`.fragment`) become one slide per click when the talk is built, so the
+  database needs no step counter, and a quiz poll can sit between the question and the reveal.
+- **The big-screen link needs no pairing code.** `/run/[code]` was already public on purpose (it shows what any phone
+  can read), and it stops showing slides when the session ends. The control page still needs the host's sign-in; after signing in
+  it now returns the host to the control page, so the phone's QR code lands there.
+- **The export leaves slides out**: they hold no answers.
+- **The phone remote needs no password (added the same day).** A signed-in host's laptop gets a pairing link
+  (`/run/[code]/pair?t=…`, from the upload or `POST /api/host/pair`, or the control page's "Use my phone as the
+  remote"), shown as a QR code on the laptop only. It works for 10 minutes. The phone that opens it gets a control
+  pass, an httpOnly cookie that opens that one session's control page and host API for 12 hours and nothing else:
+  no other session, no deck list, no host admin, and no further pairing links. Both are HMAC-signed with the
+  host-session secret under their own labels (`src/lib/server/control-pass.ts`); a password reset or removing the
+  host ends the pass, as it ends a host session.
+- **A click's reveal still moves on one fresh page (added 6 Dec, after the rehearsal).** A fresh page runs no CSS
+  transitions, so a revealed part just appeared, and swapping the frame's page showed it for a moment with no text.
+  Rejected: driving one page from outside (needs `allow-same-origin`, weakening the sandbox) or a script in the slide.
+  Instead the build marks the part each click reveals `current-fragment`, and `@starting-style` gives its transition
+  a state to start from, so it eases in as on one page. The projector loads the
+  next page in a second frame underneath and swaps only when it has loaded, fonts included. Going back shows a slide
+  at rest, as a deck does. A browser without `@starting-style` shows reveals without the ease, as before.
+- **A pairing link counts from after a password reset made in its own second (added 7 Dec, after the rehearsal).**
+  A reset ends everything issued before the next whole second (0016), and a sign-in in the reset's second is already
+  stamped from that next second (`sessionIssuedAt`). Pairing links were stamped with the plain current second, so a
+  link made in that second was refused. Both places that make links (`api/host/pair`, `api/host/sessions`) now stamp
+  them as a sign-in is stamped. A link made before the reset is still refused, and a reset still cuts off a phone
+  already paired (`tests/e2e/pairing.spec.ts`).
+- **The laptop tool signs in through the site's own form and asks for a page (added 6 Dec, after the rehearsal).**
+  SvelteKit answers a form post as data, with HTTP 200 even on success, unless the caller asks for HTML, and Node's
+  `fetch` asks for anything, so the tool reported every correct password as failed. `signIn` in
+  `scripts/lib/volley-client.ts` sends `accept: text/html`, so it gets the real redirect and its cookie, and it reads
+  a failure's reason from the page (`tests/e2e/laptop-tool.spec.ts`).

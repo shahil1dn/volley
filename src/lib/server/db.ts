@@ -24,6 +24,7 @@ const STATEMENTS = {
 	start_session: 'select public.start_session($1, $2) as result',
 	host_action: 'select public.host_action($1, $2, $3, $4) as result',
 	host_view: 'select public.host_view($1, $2) as result',
+	get_slide: 'select public.get_slide($1, $2) as result',
 	host_export: 'select public.host_export($1, $2) as result',
 	host_profile: 'select public.host_profile($1) as result',
 	host_lookup: HOST_LOOKUP_SQL,

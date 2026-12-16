@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashEmail, HOST_SESSION_SECONDS, hostArea, makeHostSession, readHostSession } from '../src/lib/server/host-session.ts';
+import { afterSignIn, hashEmail, HOST_SESSION_SECONDS, hostArea, makeHostSession, readHostSession } from '../src/lib/server/host-session.ts';
 
 const SECRET = 'host-secret-that-is-long-enough-for-hmac';
 const USER = '2f1c9a52-8a8e-4c1e-9d3b-6c1f0e7a4b21';
@@ -55,4 +55,12 @@ test('host pages and APIs are guarded; participant and public routes are not', (
 		['/api/hosts', null],
 	];
 	for (const [path, expected] of cases) assert.equal(hostArea(path), expected, path);
+});
+
+test('after sign-in, only a control page or the hosts page is a place to go back to', () => {
+	assert.equal(afterSignIn('/run/AB12C/control'), '/run/AB12C/control');
+	assert.equal(afterSignIn('/hosts'), '/hosts');
+	for (const elsewhere of [null, '', '/decks', '//evil.example/run/AB12C/control', 'https://evil.example', '/run/ab12c/control', '/run/AB12C/control/x', '/run/AB12C']) {
+		assert.equal(afterSignIn(elsewhere), '/decks', String(elsewhere));
+	}
 });

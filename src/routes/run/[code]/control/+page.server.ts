@@ -7,5 +7,6 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals, params, url }) => {
 	if (!locals.host) error(403, 'Not a host');
 	if (!CODE_PATTERN.test(params.code)) error(404, 'No such room');
-	return { code: params.code, joinUrl: `${url.origin}/j/${params.code}` };
+	// A paired phone can't make more pairing links: only a full sign-in can.
+	return { code: params.code, joinUrl: `${url.origin}/j/${params.code}`, canPair: !locals.paired };
 };

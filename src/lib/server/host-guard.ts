@@ -2,10 +2,14 @@ import type { Cookies } from '@sveltejs/kit';
 import { HOST_SESSION_SECRET } from '$env/static/private';
 import { dbCall } from '$lib/server/db';
 import { HOST_SESSION_SECONDS, hostSessionIssuedAt, makeHostSession, readHostSession } from '$lib/server/host-session';
+import { CONTROL_SECONDS, makeControlPass, readControlPass } from '$lib/server/control-pass';
 
 const COOKIE = 'volley_host';
+// The phone remote's pass for one session (control-pass.ts).
+const CONTROL_COOKIE = 'volley_control';
 
-export type Host = { userId: string; email: string; name: string | null; isAdmin: boolean };
+// `sessionsValidAfter` (unix seconds): anything issued before it was ended by a password reset.
+export type Host = { userId: string; email: string; name: string | null; isAdmin: boolean; sessionsValidAfter: number };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
@@ -15,12 +19,11 @@ export async function currentHost(cookies: Cookies): Promise<Host | 'signed_out'
 	const token = cookies.get(COOKIE);
 	const userId = readHostSession(HOST_SESSION_SECRET, token, nowSeconds());
 	if (!token || !userId) return 'signed_out';
-	const profile = await dbCall<Omit<Host, 'userId'> & { sessionsValidAfter: number }>('host_profile', [userId]);
+	const profile = await dbCall<Omit<Host, 'userId'>>('host_profile', [userId]);
 	if (!profile) return 'not_host';
 	// A password reset ends every session issued before it (ADR-011).
 	if (hostSessionIssuedAt(token) < profile.sessionsValidAfter) return 'signed_out';
-	const { sessionsValidAfter: _, ...host } = profile;
-	return { userId, ...host };
+	return { userId, ...profile };
 }
 
 // Path '/' because host pages and APIs are spread across the app (SPEC routes).
@@ -50,4 +53,24 @@ export function clearedHostCookie(cookies: Cookies): string {
 
 export function endHostSession(cookies: Cookies) {
 	cookies.delete(COOKIE, { path: '/' });
+}
+
+// A phone paired from the host's laptop: the host it speaks for, but only on the one
+// session's control paths (hooks.server.ts asks only there), and never as an admin.
+export async function currentControlHost(cookies: Cookies, code: string): Promise<Host | null> {
+	const pass = readControlPass(HOST_SESSION_SECRET, cookies.get(CONTROL_COOKIE), code, nowSeconds());
+	if (!pass) return null;
+	const profile = await dbCall<Omit<Host, 'userId'>>('host_profile', [pass.userId]);
+	if (!profile || pass.issuedAt < profile.sessionsValidAfter) return null;
+	return { userId: pass.userId, ...profile, isAdmin: false };
+}
+
+// `issuedAt` as for startHostSession: never before the host's last reset.
+export function startControlPass(cookies: Cookies, userId: string, code: string, issuedAt: number) {
+	cookies.set(CONTROL_COOKIE, makeControlPass(HOST_SESSION_SECRET, userId, code, issuedAt), {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		maxAge: CONTROL_SECONDS,
+	});
 }

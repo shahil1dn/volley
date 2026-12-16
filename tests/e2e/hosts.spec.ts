@@ -148,7 +148,7 @@ test('a reset link replaces the password, ends the old sessions, and the old pas
 	await expect(sam.getByText('Signed in as Sam'), 'the session the reset just made works').toBeVisible();
 
 	await oldSession.goto('/decks');
-	await expect(oldSession, 'signed out, and not bounced in a loop').toHaveURL(`${BASE}/`);
+	await expect(oldSession, 'signed out, and not bounced in a loop').toHaveURL(`${BASE}/?next=%2Fdecks`);
 	await expect(oldSession.getByRole('heading', { name: 'Host sign-in' })).toBeVisible();
 
 	const fresh = await newVisitor(browser);
@@ -178,7 +178,7 @@ test("a session issued in the reset's own second is refused, one a second later 
 	};
 
 	const sameSecond = await visitWithSessionFrom(resetSecond);
-	await expect(sameSecond, 'the reset ended it').toHaveURL(`${BASE}/`);
+	await expect(sameSecond, 'the reset ended it').toHaveURL(`${BASE}/?next=%2Fdecks`);
 	await expect(sameSecond.getByRole('heading', { name: 'Host sign-in' })).toBeVisible();
 
 	const nextSecond = await visitWithSessionFrom(resetSecond + 1);

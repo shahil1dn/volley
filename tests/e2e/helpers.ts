@@ -50,7 +50,7 @@ export async function startSession(page: Page, activities: Activity[]): Promise<
 }
 
 // The control page's status block: Session, Answers and Activity, each a label and a value.
-export function statusValue(page: Page, label: 'Session' | 'Answers' | 'Activity') {
+export function statusValue(page: Page, label: 'Session' | 'Answers' | 'Step') {
 	return page.locator('.status__item', { has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) }).locator('dd');
 }
 

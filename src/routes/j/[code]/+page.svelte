@@ -60,6 +60,8 @@
 	const isPoll = $derived(item?.type === 'poll');
 	const isQna = $derived(item?.type === 'qna');
 	const isThanks = $derived(item?.type === 'thanks');
+	// A slide has nothing to answer: the phone points people back to the big screen.
+	const isSlide = $derived(item?.type === 'slide');
 	const isFeedback = $derived(item?.type === 'feedback');
 	const formItems = $derived(isFeedback ? formQuestions(item?.settings) : []);
 	const questions = $derived(room?.questions ?? []);
@@ -279,6 +281,9 @@
 	{:else if room.status === 'ended'}
 		<h1>That's a wrap</h1>
 		<p class="hint">This session has ended. Thanks for joining in.</p>
+	{:else if isSlide}
+		<h1>{room.status === 'lobby' ? "You're in" : 'Eyes on the big screen'}</h1>
+		<p class="hint">Keep this page open. Questions appear here by themselves.</p>
 	{:else if isThanks}
 		<ThanksBackdrop picture="phone" />
 		<section class="phone-slide">

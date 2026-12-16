@@ -53,3 +53,11 @@ export function hostArea(pathname: string): 'page' | 'api' | null {
 	if (/^\/api\/r\/[^/]+\/host(\/|$)/.test(pathname)) return 'api';
 	return null;
 }
+
+// Where to go after signing in, when a host page sent a signed-out visitor to sign
+// in: only the host's own pages, so the sign-in page can't be made to send anyone
+// elsewhere. Anything else (or nothing) means the usual /decks.
+export function afterSignIn(next: string | null): string {
+	if (next && (/^\/run\/[A-Z0-9]{5}\/control$/.test(next) || next === '/hosts')) return next;
+	return '/decks';
+}
