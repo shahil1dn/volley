@@ -1,17 +1,54 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { centreOut, countWords, normaliseWord, wordSizeVw } from '../src/lib/words.ts';
+import { FOLDED_MARKS } from './folded-marks.ts';
 import { CODE_PATTERN, hashHostToken, hostTokenMatches, makeHostToken, makeJoinCode } from '../src/lib/server/host-token.ts';
 
-test('normaliseWord merges case and spacing, rejects empty and overlong', () => {
-  assert.equal(normaliseWord('  Machine   Learning '), 'machine learning');
-  assert.equal(normaliseWord('AI'), 'ai');
+test('normaliseWord rejects empty and overlong, measuring the spelling as typed', () => {
   assert.equal(normaliseWord('   '), null);
-  assert.equal(normaliseWord('a'.repeat(25)), 'a'.repeat(25));
-  assert.equal(normaliseWord('a'.repeat(26)), null);
+  assert.equal(normaliseWord('abcde'.repeat(5)), 'abcde'.repeat(5));
+  assert.equal(normaliseWord('abcde'.repeat(5) + 'f'), null);
+  // 25 characters on screen with its spaces, though its key is shorter.
+  assert.equal(normaliseWord('a b c d e f g h i j k l m'), 'abcdefghijklm');
+  assert.equal(normaliseWord('a b c d e f g h i j k l m n'), null);
   // Emoji count as one character each, as in the database's check.
   assert.equal(normaliseWord('😀'.repeat(25)), '😀'.repeat(25));
   assert.equal(normaliseWord('😀'.repeat(26)), null);
+});
+
+test('normaliseWord folds capitals, punctuation, spaces, accents and a held-down letter', () => {
+  const folds = (key: string, typed: string[]) => {
+    for (const word of typed) assert.equal(normaliseWord(word), key, JSON.stringify(word));
+  };
+  folds('ai', ['AI', 'ai', 'A.I.', 'a-i', ' A I ', '\u201cAI\u201d', 'AI!']);
+  folds('chatgpt', ['chat gpt', 'ChatGPT', 'Chat-GPT', 'chat_gpt']);
+  folds('machinelearning', ['  Machine   Learning ', 'machine-learning']);
+  // é as one character, and as e followed by an accent mark.
+  folds('cafe', ['café', 'CAFÉ', 'cafe\u0301', 'cafe']);
+  folds('naive', ['naïve', 'Naive']);
+  folds('cool', ['cool', 'coool', 'cooool', 'COOOOOOL']);
+  for (const mark of FOLDED_MARKS) {
+    assert.equal(normaliseWord(`a${mark}b`), 'ab', `U+${mark.codePointAt(0)?.toString(16)}`);
+  }
+});
+
+test('normaliseWord keeps different words apart', () => {
+  // No typo matching (deferred): it would join real words in front of the room.
+  assert.notEqual(normaliseWord('rain'), normaliseWord('train'));
+  assert.notEqual(normaliseWord('chatgtp'), normaliseWord('chatgpt'));
+  // Two of a letter is a real spelling; only three or more in a row fold.
+  assert.notEqual(normaliseWord('cool'), normaliseWord('col'));
+  // Digits stay as typed.
+  assert.notEqual(normaliseWord('1000'), normaliseWord('100'));
+  // Symbols that make a different word are kept.
+  assert.deepEqual(['C', 'C++', 'C#', 'R&D', 'RD'].map(normaliseWord), ['c', 'c++', 'c#', 'r&d', 'rd']);
+  // Other alphabets keep their letters, and Hangul comes back whole.
+  assert.equal(normaliseWord('한국'), '한국');
+  assert.equal(normaliseWord('Привет'), 'привет');
+  // A word made only of marks still counts, as itself.
+  assert.equal(normaliseWord('?'), '?');
+  assert.equal(normaliseWord(' ... '), '...');
+  assert.notEqual(normaliseWord('?'), normaliseWord('!'));
 });
 
 test('countWords counts repeats and orders biggest first, ties alphabetical', () => {

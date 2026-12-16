@@ -98,9 +98,10 @@
 	const isFeedback = $derived(view?.item?.type === 'feedback');
 	// The host sees a form's results live, before the projector does.
 	const results = $derived(isFeedback ? feedbackResults(formQuestions(view?.item?.settings), view?.tallies ?? []) : []);
-	// "3 of 12": this question's turn among every visible question asked so far,
-	// and how many others are waiting (unanswered, not on screen).
-	const asked = $derived((view?.questions ?? []).filter(([, , , hidden]) => !hidden));
+	// "3 of 12": this question's turn among the visible questions that have been or can still
+	// be on screen (one marked answered before it was shown never will), as the projector
+	// counts them (0025), and how many others are waiting (unanswered, not on screen).
+	const asked = $derived((view?.questions ?? []).filter(([, , , hidden, answered, turn]) => !hidden && (turn !== null || !answered)));
 	const turn = $derived(asked.find(([id]) => id === view?.shown)?.[5] ?? null);
 	const position = $derived(turn === null ? 0 : asked.filter((q) => q[5] !== null && q[5] <= turn).length);
 	const waitingCount = $derived(asked.filter(([id, , , , answered]) => !answered && id !== view?.shown).length);

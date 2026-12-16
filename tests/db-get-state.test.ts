@@ -175,7 +175,8 @@ test('a submitted word appears in the state', { skip }, async () => {
 		const run = await makeRun(db);
 		await db.query('select public.submit_answer($1, $2, $3, $4, $5)', [run.code, randomUUID(), randomUUID(), 'Hello', 'test-ip']);
 		const state = await getState(db, run.code);
-		assert.deepEqual(state.tallies, [['hello', 1]]);
+		// Shown as it was typed; the key it's counted under is folded (0022).
+		assert.deepEqual(state.tallies, [['Hello', 1]]);
 		assert.equal(state.version, 1);
 	});
 });

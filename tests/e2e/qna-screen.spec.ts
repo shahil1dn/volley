@@ -107,6 +107,19 @@ test('one question at a time, most votes first, with progress, a highlighted row
 	await expect(onScreen.getByText('Is it safe?')).toBeVisible();
 });
 
+// A question the host marks answered from the list before it was ever up never comes up, so neither screen
+// counts it: the projector's total and the host's "On screen: 1 of 2" agree (0025).
+test('a question answered before it was shown leaves the total on both screens', async ({ browser }) => {
+	const { control, projector } = await room(browser, ['First?', 'Second?', 'Third?']);
+	await expect(projector.getByText('3 questions waiting')).toBeVisible({ timeout: 5000 });
+	await control.getByRole('button', { name: 'Mark answered: “Third?”' }).click({ timeout: 10_000 });
+	await control.getByRole('button', { name: 'Next question' }).click();
+	const onScreen = projector.getByRole('region', { name: 'Question on screen' });
+	await expect(onScreen.getByText('First?')).toBeVisible({ timeout: 3000 });
+	await expect(onScreen.getByText('Question 1 of 2')).toBeVisible({ timeout: 3000 });
+	await expect(control.getByText('On screen: 1 of 2 · 1 waiting')).toBeVisible();
+});
+
 test('a second control tab pressing Next on stale information cannot skip a question', async ({ browser }) => {
 	const { laptop, control, projector } = await room(browser, ['First?', 'Second?']);
 	await expect(projector.getByText('2 questions waiting')).toBeVisible({ timeout: 5000 });

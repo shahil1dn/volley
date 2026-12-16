@@ -53,8 +53,12 @@ own copy by telling an AI agent to follow `AGENTS.md`.
 
 **Activities**
 6. Word cloud: up to N answers per participant (host sets N, 1–5, default 3);
-   answers trimmed, lower-cased, spaces collapsed, 1–25 characters.
-7. Poll: 2–6 options, one vote per participant.
+   answers trimmed, spaces collapsed, 1–25 characters. Answers that differ only in
+   capitals, accents, spaces, marks or a held-down letter count as one word, shown in
+   the spelling most people typed (ADR-021).
+7. Poll: 2–6 options, one vote per participant. While people vote the projector
+   shows the options and how many have voted; the bars go up when the host
+   presses Show results, which also closes voting (ADR-022).
 7a. Q&A (ADR-008): participants ask questions anonymously (1–280 characters,
     up to 5 each) and upvote any question once, with undo. Sorted by votes,
     then oldest first. The host hides questions and marks them answered;

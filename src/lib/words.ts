@@ -1,15 +1,35 @@
 export const MAX_WORD_LENGTH = 25;
 export const WORDS_PER_PERSON = 3;
 
-// "  Machine   Learning " and "machine learning" should grow the same word,
-// so everything is compared in one form.
+// Marks that never change which word was meant: "A.I." is "AI". Symbols that
+// can (C, C++ and C#; R&D) are left out on purpose. tests/folded-marks.ts holds
+// the same list, and the database tests check normalise_word drops it too.
+const FOLDED_MARKS = /[.,\-_'"!?:;()[\]{}/\\*`~^|\u00a1\u00ab\u00b7\u00bb\u00bf\u2010-\u2015\u2018-\u201f\u2022\u2026\u2039\u203a]/g;
+
+// The key a word-cloud answer is counted under, or null if it can't be sent.
+// Answers that differ only in how they were typed grow one word: capitals,
+// accents (é is e), the marks above, spaces ("chat gpt" is "chatgpt") and a
+// letter held down ("cooool" is "cool"). Never typo matching: that would join
+// "rain" and "train". The database's normalise_word is the rule that counts;
+// this mirrors it so the phone refuses exactly what the server would.
 export function normaliseWord(raw: string): string | null {
-  const word = raw.trim().replace(/\s+/g, ' ').toLowerCase();
+  // What the room sees: ends trimmed, runs of space made one, case kept.
+  const spelling = raw.trim().replace(/\s+/g, ' ');
   // Counted in characters, as the database counts them: .length would count
   // an emoji as two and refuse words the server accepts.
-  const characters = [...word].length;
+  const characters = [...spelling].length;
   if (characters === 0 || characters > MAX_WORD_LENGTH) return null;
-  return word;
+  const folded = spelling
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(FOLDED_MARKS, '')
+    .replace(/\s/g, '')
+    // Two of a letter is a real spelling ("cool"), so three or more become two.
+    .replace(/([a-z])\1{2,}/g, '$1$1')
+    .normalize('NFC');
+  // A word made only of marks ("?") still counts, as itself.
+  return folded || spelling;
 }
 
 export type WordCount = { text: string; count: number };

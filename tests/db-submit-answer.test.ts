@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import type pg from 'pg';
 import { connectAsOwner } from '../scripts/pg-connect.ts';
 import { normaliseWord } from '../src/lib/words.ts';
+import { FOLDED_MARKS } from './folded-marks.ts';
 import { inRolledBackTransaction, makeRun, skipWithoutDatabase as skip, submit } from './db-helpers.ts';
 
 let db: pg.Client;
@@ -150,15 +151,19 @@ test('invalid words and missing fields are refused and not stored', { skip }, as
 
 test('words are stored in the same normalised form the phone uses', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
-		const inputs = ['  Machine   Learning ', 'AI', ' Ünï\tCODE  X\n', 'İstanbul', 'a b', '😀'.repeat(13), 'a'.repeat(25)];
-		for (const raw of inputs) {
-			const { rows } = await db.query('select public.normalise_word($1) as word', [raw]);
-			assert.equal(rows[0].word, normaliseWord(raw), JSON.stringify(raw));
-		}
+		const inputs = [
+			'  Machine   Learning ', 'AI', '\u00a0Ünï\tCODE  X\n', 'İstanbul', 'a b', '😀'.repeat(13), 'a'.repeat(25),
+			'A.I.', 'chat gpt', 'cooool', 'COOOOOOL', 'café', 'cafe\u0301', 'naïve', 'chat\u00a0gpt', 'a\u3000b',
+			'C++', 'C#', 'R&D', '1000', '한국', 'Привет', '?', ' ... ', '\u201cAI\u201d',
+			...[...FOLDED_MARKS].map((mark) => `a${mark}b`),
+		];
+		const { rows } = await db.query('select raw, public.normalise_word(raw) as word from unnest($1::text[]) as raw', [inputs]);
+		assert.equal(rows.length, inputs.length);
+		for (const { raw, word } of rows) assert.equal(word, normaliseWord(raw), JSON.stringify(raw));
 		const run = await makeRun(db);
 		await submit(db, run.code, randomUUID(), randomUUID(), '  Machine   Learning ');
-		await submit(db, run.code, randomUUID(), randomUUID(), 'machine learning');
-		assert.equal(await count(`select count from public.tallies where run_id = $1 and key = 'machine learning'`, [run.runId]), 2);
+		await submit(db, run.code, randomUUID(), randomUUID(), 'machine-learning');
+		assert.equal(await count(`select count from public.tallies where run_id = $1 and word_key = 'machinelearning'`, [run.runId]), 2);
 	});
 });
 

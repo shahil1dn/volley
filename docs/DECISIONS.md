@@ -866,6 +866,45 @@ activities look like one deck.
 - **Readability is checked on the picture's lightest spots**, not on the flat colour, when a copy sets one. Grey
   text needs 4.5:1 there. The template ships without one.
 
+## ADR-021: Word-cloud answers typed differently count as one word, shown in the spelling most people typed (2026-12-07)
+
+The owner approved folding spelling variants so the room doesn't see "AI", "A.I." and "ai" as three words (7 Dec).
+Typo merging was deferred: matching "chatgtp" to "chatgpt" would also join real words like "rain" and "train" in
+front of the room. Migration 0022.
+
+- **What folds**: capitals, accents ("café" is "cafe"), spaces ("chat gpt" is "chatgpt"), a fixed list of marks
+  ("A.I." is "AI"; dots, commas, dashes, quotes, brackets, slashes and the like) and a letter held down: three or
+  more of `a` to `z` in a row become two, so "cooool" is "cool" and "cool" stays "cool".
+- **What doesn't**: digits ("1000" isn't "100"), and symbols that make a different word (C, C++ and C#; R&D and RD),
+  so `+ # & @ $ % < > =` are kept. A word made only of marks ("?") still counts, as itself.
+- **The marks are a written-out list, not a "punctuation" class.** The database's class depends on the server's
+  language setting and the browser's on Unicode's, so the two could disagree. `normalise_word` (database) and
+  `normaliseWord` (`src/lib/words.ts`) use the same list, and `tests/db-submit-answer.test.ts` runs every mark and
+  the fold cases through both.
+- **The database folds when a word is sent**, as before, and the phone's copy only refuses what the server would.
+  A word's tally is found by its folded key (`word_key`) and counts each spelling it was sent in (`spellings`).
+- **The tally's `key` is the spelling the room is shown**: the one most people typed, updated as answers arrive. On
+  a tie the shortest wins ("cool" over "cooool", "AI" over "A.I."), then capitals first ("AI" over "ai"), in byte
+  order so the server's language can't change it (`shown_word`). The 25-character limit is on the spelling.
+- **So saving an answer changed, and reading didn't.** `get_state`, `host_view` and `host_export` read `key` exactly
+  as before. Grouping on every read instead would cost each state read, and would have meant rewriting the functions
+  the poll and Q&A work (0023, 0024) was changing at the same time. 0022 changes no function those two change, so the
+  result is the same whichever runs first.
+- **Hiding works on the word, not one spelling**: the host hides the spelling on screen, which is the whole word's
+  tally, so spellings typed later stay hidden too. Hide and Unhide find the word by any spelling it keeps, not only
+  the one shown (0025), so a room that keeps changing the shown spelling can't make the host's tap miss.
+- **A word keeps at most 16 spellings (0025).** Every answer rebuilds the word's spelling list while holding its row,
+  and joining is anonymous, so a limit per phone can't stop it: one person sending endless variants of a word could slow every
+  answer to it and load the database every room shares. Past 16 a new spelling still counts; it just isn't listed.
+- **0022 can't half-run or hold rooms up.** It gives up after 5 seconds waiting for a table lock instead of queueing
+  every room's answers behind it, and its merge of stored answers checks itself: a changed total, more rows than it
+  started with, or a word left without its key stops the migration, which then changes nothing
+  (`tests/db-word-fold-merge.test.ts`).
+- **Answers stored before 0022** were merged under the new key, each old key kept as a spelling. A merged word stays
+  hidden if any part of it was hidden.
+- **Known limits**: accents are taken off any letter, so in Russian "й" folds into "и". Held-down letters fold only
+  for `a` to `z`.
+
 ## ADR-022: A poll's results stay off the projector until the host shows them (2026-12-07)
 
 The owner asked for a poll's bars to stay hidden while people vote and go up when the host presses Show results, as

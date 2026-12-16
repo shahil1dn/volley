@@ -298,6 +298,10 @@ test('poll: phones vote once each, the bars wait for Show results and match the 
 	await expect(phones[0].getByRole('button', { name: 'Vote' })).toHaveCount(0);
 	await expect(voting.getByText('3 people have voted')).toBeVisible({ timeout: 3000 });
 	await expect(results, 'no bars while people vote').toHaveCount(0);
+	// Not just undrawn: the room's public state, which anyone can read, holds no counts yet (0023).
+	const shared = await (await projector.request.get(`/api/r/${code}/state`)).json();
+	expect(shared.tallies, 'no counts in the public state while people vote').toEqual([]);
+	expect(shared.responses).toBe(3);
 	await control.getByRole('button', { name: 'Show results' }).click();
 	await expect(statusValue(control, 'Answers')).toHaveText('Shown');
 

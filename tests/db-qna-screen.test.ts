@@ -309,13 +309,15 @@ test('what reaches the projector is a question\'s id, text and votes, and nothin
 
 // The projector says "Question 2 of 5" (0024): the place of the question on screen among those put up so far,
 // out of every question asked and still visible. The same numbers as the host's "On screen: 2 of 5".
+const placeOf = async (s: Session) => {
+	const { shownTurn, asked } = await state(s);
+	return [shownTurn, asked];
+};
+
 test('the state says which question of how many is on screen, as the host sees it', { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const s = await liveSession();
-		const place = async () => {
-			const { shownTurn, asked } = await state(s);
-			return [shownTurn, asked];
-		};
+		const place = () => placeOf(s);
 		await ask(s, 'A?', 3);
 		const b = await ask(s, 'B?', 2);
 		await ask(s, 'C?', 1);
@@ -333,6 +335,26 @@ test('the state says which question of how many is on screen, as the host sees i
 		assert.deepEqual(await place(), [3, 4], 'a new question adds to the total');
 		await act(s, 'hide', String(b));
 		assert.deepEqual(await place(), [2, 3], 'a hidden question leaves both counts');
+	});
+});
+
+// A question the host marks answered from the list before it was ever up will never come up, so it isn't in
+// the total, or the screen would end on "Question 4 of 5" with a dot that never fills (0025).
+test('the total leaves out a question answered before it was ever on screen', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const s = await liveSession();
+		await ask(s, 'A?', 4);
+		await ask(s, 'B?', 3);
+		const c = await ask(s, 'C?', 2);
+		await ask(s, 'D?', 1);
+		await ask(s, 'E?');
+		assert.equal((await act(s, 'answer', String(c))).status, 'ok');
+		await next(s);
+		assert.deepEqual(await placeOf(s), [1, 4]);
+		await next(s);
+		await next(s);
+		await next(s);
+		assert.deepEqual(await placeOf(s), [4, 4], 'the last one up is the last of the total');
 	});
 });
 

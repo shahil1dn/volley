@@ -111,6 +111,7 @@ stateDiagram-v2
   closed --> open: host opens (word cloud, poll, Q&A)
   open --> closed: host closes
   closed --> revealed: host reveals (quiz answer, results)
+  open --> revealed: host shows results (poll, feedback form; ADR-018, ADR-022)
   revealed --> [*]
 ```
 
@@ -175,9 +176,11 @@ erDiagram
   tallies {
     uuid run_id PK "FK: a deck shown twice keeps separate counts"
     uuid item_id PK
-    text key PK "word or option"
+    text key PK "word as shown, or option"
     int count
     bool hidden
+    text word_key "a word's folded form (ADR-021)"
+    jsonb spellings "a word's spellings and their counts"
   }
   quotas {
     uuid run_id PK "FK"
@@ -244,7 +247,7 @@ sequenceDiagram
   Db->>Db: rate limit per hashed IP, then per run: upsert counter, reject if over
   Db->>Db: seen this submit id before? answer as the first time ("ok", left)
   Db->>Db: run live, not frozen, item open, now() within opens_at..closes_at?
-  Db->>Db: normalise the word (trim, collapse spaces, lower-case, 1–25 characters)
+  Db->>Db: check the word (1–25 characters as typed) and fold it to its key (ADR-021)
   Db->>Db: insert response ON CONFLICT (participant, submit_id) DO NOTHING
   Db->>Db: quota: upsert used+1 WHERE used < limit
   alt limit reached
@@ -281,7 +284,8 @@ sequenceDiagram
 ```
 
 The state never includes an activity's secret settings (such as a correct
-answer) before the host reveals them.
+answer) before the host reveals them, nor a poll's or a feedback form's counts
+before the host shows the results (ADR-018, ADR-022).
 
 ## 8. A fair timed quiz without live connections (out of scope for v1)
 
@@ -336,7 +340,7 @@ an index.
 | Request | Database call | Rows touched | Index |
 |---|---|---|---|
 | Phone or projector reads state | `get_state(code)` on cache miss only | 1 run, 1 item, ≤100 tallies (none for a feedback form until Show results), ≤40 questions, ≤10 players, and a feedback form's count of forms (1 tally) | `runs(code)` unique, `tallies(run_id, item_id, count desc, key) where not hidden`, the `tallies` primary key for the count, `questions(run_id, item_id, votes desc, created_at, id) where not hidden and not answered`, `players(run_id, score desc)` |
-| Phone sends an answer | `submit_answer(...)` | 1 rate row, 1 response, 1 quota, 1 tally (a feedback form: one per question, plus its count), 1 run | primary keys, `responses(participant_id, submit_id)` unique |
+| Phone sends an answer | `submit_answer(...)` | 1 rate row, 1 response, 1 quota, 1 tally (a feedback form: one per question, plus its count), 1 run | primary keys, `responses(participant_id, submit_id)` unique, a word's tally by `tallies(run_id, item_id, word_key)` unique |
 | Phone upvotes a question, or takes it back | `vote_question(...)` | 1 rate row, 1 vote, 1 question, 1 run | primary keys |
 | Phone joins | none (token signed by the server) | 0 | – |
 | Host action (open, next, hide, answered, end) | `host_action(...)` | 1 run, plus the tally or question for hide and answered | primary keys |
