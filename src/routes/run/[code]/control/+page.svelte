@@ -234,6 +234,16 @@
 					{/if}
 					<button class="btn" disabled={busy || !live} onclick={() => act('reveal')}>Show results</button>
 					<p class="hint control__note">Closes this form for good.</p>
+				{:else if isPoll && answers === 'revealed'}
+					<p class="hint">Results are on the projector.</p>
+				{:else if isPoll && view.status !== 'lobby'}
+					<!-- The projector holds the counts back until this (0023); Show results also closes answers. -->
+					{#if answers === 'open'}
+						<button class="btn btn--quiet" disabled={busy || ended} onclick={() => act('close')}>Close answers</button>
+					{:else}
+						<button class="btn btn--quiet" disabled={busy || ended || view.status === 'frozen'} onclick={() => act('open')}>Open answers</button>
+					{/if}
+					<button class="btn" disabled={busy || !live} onclick={() => act('reveal')}>Show results</button>
 				{:else if isQna}
 					<button class="btn btn--quiet" disabled={busy || !live} onclick={() => act('question_back', String(view?.shown ?? ''))}>Previous question</button>
 					<button class="btn" disabled={busy || !live} onclick={() => act('question_next', String(view?.shown ?? ''))}>Next question</button>

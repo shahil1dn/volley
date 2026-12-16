@@ -865,3 +865,23 @@ activities look like one deck.
 - **It sits on the page's own background**, under everything, so the thank-you picture still lies on top of it.
 - **Readability is checked on the picture's lightest spots**, not on the flat colour, when a copy sets one. Grey
   text needs 4.5:1 there. The template ships without one.
+
+## ADR-022: A poll's results stay off the projector until the host shows them (2026-12-07)
+
+The owner asked for a poll's bars to stay hidden while people vote and go up when the host presses Show results, as
+a feedback form's do (ADR-018). Rejected: bars moving live while people vote, which is how polls worked before.
+Migration 0023.
+
+- **The counts aren't in the room's shared state until then.** While a poll is open the projector shows its options
+  and how many have voted; `get_state` leaves the poll's tallies out until the item is `revealed`, so no phone or
+  open browser can read them early (`tests/db-poll.test.ts`, and `tests/e2e/run.spec.ts` on the public route). The
+  host still sees the counts on the control page.
+- **Show results is the existing `reveal`**, now allowed while a poll is open, as for a feedback form. One press
+  closes voting and puts the bars up. The phone remote has Close answers and Show results on a poll.
+- **Moving away closes the item, as it does every item**, so going back to a poll hides its bars until Show results
+  is pressed again.
+- **Known**: a vote already being saved at the moment of the reveal can still add one to a bar. Once the bars are
+  up, a hidden option's count can be worked out from the total.
+- **Rolling the app back past this leaves polls without bars.** An app from before 0023 has no Show results for a
+  poll, so on this database its polls never show results. Checked 7 Dec by running the app from before slides against a
+  database with 0021 to 0025: only its two tests of live poll bars failed.

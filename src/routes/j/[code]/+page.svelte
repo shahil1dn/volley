@@ -432,7 +432,7 @@
 		<h1>{prompt}</h1>
 		<p class="sent" aria-live="polite">
 			{#if isPoll}
-				{#if mine.words.length > 0}You voted: <strong>{mine.words[0]}</strong>.{:else}You've already voted on this one.{/if} Results are on the big screen.
+				{#if mine.words.length > 0}You voted: <strong>{mine.words[0]}</strong>.{:else}You've already voted on this one.{/if} Results go up on the big screen when the host shows them.
 			{:else}
 				{MESSAGES.limit}
 				{#if mine.words.length > 0}Yours (<strong>{mine.words.join(', ')}</strong>) are on the big screen.{/if}

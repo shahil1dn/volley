@@ -30,6 +30,10 @@
 	const answers = $derived(words.reduce((sum, [, count]) => sum + count, 0));
 	const isPoll = $derived(room?.item?.type === 'poll');
 	const bars = $derived(isPoll ? pollBars(room?.item?.settings.options, words) : []);
+	// Until the host shows the results the state carries no counts (0023), so the room sees the options and
+	// how many have voted: bars that fill up while people vote let late voters follow the crowd.
+	const pollWaiting = $derived(isPoll && room?.itemState !== 'revealed');
+	const pollOptions = $derived(isPoll && Array.isArray(room?.item?.settings.options) ? room.item.settings.options.map(String) : []);
 	const mostVotes = $derived(Math.max(1, ...bars.map((bar) => bar.votes)));
 	const isQna = $derived(room?.item?.type === 'qna');
 	const isThanks = $derived(room?.item?.type === 'thanks');
@@ -51,7 +55,7 @@
 	const shown = $derived(room?.shown ?? null);
 	const waiting = $derived(room?.waiting ?? 0);
 	const waitingLabel = $derived(`${waitingCount(waiting)} more waiting`);
-	const count = $derived(isQna ? (room?.questions ?? []).length : isFeedback ? responses : answers);
+	const count = $derived(isQna ? (room?.questions ?? []).length : isFeedback || isPoll ? responses : answers);
 	const countNoun = $derived(
 		isQna ? (count === 1 ? 'question' : 'questions')
 		: isPoll ? (count === 1 ? 'vote' : 'votes')
@@ -223,6 +227,16 @@
 			</ul>
 			<div>
 				<p class="form-wait__count" aria-live="polite">{responses} {responses === 1 ? 'person has' : 'people have'} answered</p>
+				{#if !ended}<p class="form-wait__hint">Results show here when the host is ready.</p>{/if}
+			</div>
+		</section>
+	{:else if pollWaiting}
+		<section class="form-wait" aria-label="Poll">
+			<ul class="form-wait__questions">
+				{#each pollOptions as option, o (o)}<li>{option}</li>{/each}
+			</ul>
+			<div>
+				<p class="form-wait__count" aria-live="polite">{responses} {responses === 1 ? 'person has' : 'people have'} voted</p>
 				{#if !ended}<p class="form-wait__hint">Results show here when the host is ready.</p>{/if}
 			</div>
 		</section>

@@ -112,7 +112,7 @@ test('a session of mixed activities starts, and the poll keeps its options in th
 	await expect(statusValue(control, 'Answers')).toHaveText('Open');
 	const projector = await laptop.newPage();
 	await projector.goto(`/run/${code}`);
-	await expect(projector.getByRole('list', { name: 'Poll results' }).getByRole('listitem')).toContainText(['Tea', 'Coffee', 'Neither', 'Water']);
+	await expect(projector.getByRole('region', { name: 'Poll' }).getByRole('listitem')).toHaveText(['Tea', 'Coffee', 'Neither', 'Water']);
 });
 
 test('a refused submit says which field is wrong, next to it, and gives back everything typed', async ({ page }) => {

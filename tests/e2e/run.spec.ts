@@ -261,7 +261,7 @@ test('S8: after the session ends, the host downloads a CSV matching the tallies 
 	await pngFile.saveAs('screenshots/s8/word-cloud-export.png');
 });
 
-test('poll: phones vote once each, the bars match the tallies, and hide, freeze, end and CSV work', async ({ browser }) => {
+test('poll: phones vote once each, the bars wait for Show results and match the tallies, and hide, freeze, end and CSV work', async ({ browser }) => {
 	const laptop = await browser.newContext({ baseURL: BASE, viewport: { width: 1280, height: 720 }, acceptDownloads: true });
 	const control = await laptop.newPage();
 	await signIn(control, hostEmail, hostPassword);
@@ -275,8 +275,10 @@ test('poll: phones vote once each, the bars match the tallies, and hide, freeze,
 
 	const projector = await laptop.newPage();
 	await projector.goto(`/run/${code}`);
+	// While people vote the room sees the options and how many have voted, not the counts (0023).
+	const voting = projector.getByRole('region', { name: 'Poll' });
+	await expect(voting.getByRole('listitem')).toHaveText(['Tea', 'Coffee', 'Neither']);
 	const results = projector.getByRole('list', { name: 'Poll results' });
-	await expect(results.getByRole('listitem')).toHaveCount(3);
 
 	const phones = await Promise.all([1, 2, 3].map(() => newPhone(browser)));
 	for (const [i, choice] of ['Coffee', 'Coffee', 'Tea'].entries()) {
@@ -294,6 +296,10 @@ test('poll: phones vote once each, the bars match the tallies, and hide, freeze,
 	await phones[0].reload();
 	await expect(phones[0].getByText('You voted: Coffee.')).toBeVisible();
 	await expect(phones[0].getByRole('button', { name: 'Vote' })).toHaveCount(0);
+	await expect(voting.getByText('3 people have voted')).toBeVisible({ timeout: 3000 });
+	await expect(results, 'no bars while people vote').toHaveCount(0);
+	await control.getByRole('button', { name: 'Show results' }).click();
+	await expect(statusValue(control, 'Answers')).toHaveText('Shown');
 
 	// Within 3 seconds, the bars read exactly what the tallies hold, in the host's order.
 	const { rows: tallies } = await db.query(

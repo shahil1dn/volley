@@ -124,13 +124,27 @@ test('a vote that is not an option position is refused', { skip }, async () => {
 	});
 });
 
-test('the shared state lists every visible option; hiding one takes it out', { skip }, async () => {
+// The shared state is public, so while people vote it carries how many have voted but not for what: the
+// bars would let late voters follow the crowd (0023). The host still sees the counts live (host_view).
+test("a poll's counts stay out of the shared state until the host shows them; hiding an option takes it out", { skip }, async () => {
 	await inRolledBackTransaction(db, async () => {
 		const poll = await openPoll(db);
 		await submit(db, poll.code, randomUUID(), randomUUID(), '1');
+		await submit(db, poll.code, randomUUID(), randomUUID(), '0');
 		const state = async () => (await db.query('select public.get_state($1) as s', [poll.code])).rows[0].s;
-		assert.deepEqual((await state()).tallies, [['Coffee', 1], ['Neither', 0], ['Tea', 0]]);
+		assert.deepEqual((await state()).tallies, [], 'open: no counts');
+		assert.equal((await state()).responses, 2, 'open: how many have voted');
 		assert.deepEqual((await state()).item.settings.options, OPTIONS);
+		const act = async (action: string) =>
+			(await db.query(`select public.host_action($1, $2, $3, null) as r`, [poll.userId, poll.code, action])).rows[0].r.status;
+		assert.equal(await act('close'), 'ok');
+		assert.deepEqual((await state()).tallies, [], 'closed: still no counts');
+		assert.equal(await act('open'), 'ok');
+		// One press, as on a feedback form: Show results also closes the answers.
+		assert.equal(await act('reveal'), 'ok', 'shown straight from open');
+		assert.equal((await state()).itemState, 'revealed');
+		assert.deepEqual((await state()).tallies, [['Coffee', 1], ['Tea', 1], ['Neither', 0]]);
+		assert.equal((await state()).responses, 2);
 		await db.query(`select public.host_action($1, $2, 'hide', 'Tea')`, [poll.userId, poll.code]);
 		assert.deepEqual((await state()).tallies, [['Coffee', 1], ['Neither', 0]]);
 	});

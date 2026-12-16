@@ -20,8 +20,9 @@ export type RoomState = {
 	// votes], null if none), and how many others wait their turn (counted to 100).
 	shown: [number, string, number] | null;
 	waiting: number;
-	// A feedback form: how many forms have been sent. Its ratings are in `tallies`
-	// only once the host shows them; until then `tallies` is empty (ADR-018).
+	// How many have answered: a feedback form's forms sent, a poll's votes. Their
+	// counts are in `tallies` only once the host shows them; until then `tallies`
+	// is empty (ADR-018, 0023).
 	responses: number;
 	players: [string, number][];
 };
