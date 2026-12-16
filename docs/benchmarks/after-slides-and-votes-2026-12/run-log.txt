@@ -1,0 +1,183 @@
+##### round 1: old
+Volley is up
+=== 04:42:52 slides-room15-1
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room15-1.js
+│ total            │ 225 │ 2391   │ 5250 │ 6884  │ 2596 │
+Volley is up
+=== 04:49:53 answers-room15-1
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/answers-room15-1.
+│ total         │ 180 │ 2469   │ 4667 │ 5477  │ 2527 │
+Volley is up
+=== 04:53:51 open-room15-1
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/open-room15-1.json
+│ total   │ 180 │ 3982   │ 7938 │ 12458 │ 4259 │
+Volley is up
+=== 04:58:19 crowd-2000-1
+exit 0
+2000 phones for 4 minutes. /home/bench/results/old/crowd-2000-1.json
+ "outcomes": {
+ "slowedDown": 17684,
+=== 05:05:22 all done
+##### round 1: new
+Volley is up
+=== 05:05:29 slides-room15-1
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room15-1.js
+│ total            │ 225 │ 574    │ 1004 │ 1090  │ 550  │
+Volley is up
+=== 05:09:27 answers-room15-1
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/answers-room15-1.
+│ total         │ 180 │ 525    │ 961 │ 1027  │ 528  │
+Volley is up
+=== 05:11:22 open-room15-1
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/open-room15-1.json
+│ total   │ 180 │ 4005   │ 8095 │ 10162 │ 4296 │
+Volley is up
+=== 05:15:44 crowd-2000-1
+exit 0
+2000 phones for 4 minutes. /home/bench/results/new/crowd-2000-1.json
+ "outcomes": {
+ "slowedDown": 16987,
+=== 05:22:45 all done
+##### round 2: new
+Volley is up
+=== 05:22:53 slides-room15-2
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room15-2.js
+│ total            │ 225 │ 595    │ 1002 │ 1074  │ 590  │
+Volley is up
+=== 05:26:46 answers-room15-2
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/answers-room15-2.
+│ total         │ 180 │ 478    │ 955 │ 1039  │ 489  │
+Volley is up
+=== 05:28:39 open-room15-2
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/open-room15-2.json
+│ total   │ 180 │ 3758   │ 8025 │ 10019 │ 4101 │
+Volley is up
+=== 05:33:04 crowd-2000-2
+exit 0
+2000 phones for 4 minutes. /home/bench/results/new/crowd-2000-2.json
+ "outcomes": {
+ "slowedDown": 16992,
+=== 05:40:05 all done
+##### round 2: old
+Volley is up
+=== 05:40:12 slides-room15-2
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room15-2.js
+│ total            │ 225 │ 2442   │ 5179 │ 7553  │ 2597 │
+Volley is up
+=== 05:47:23 answers-room15-2
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/answers-room15-2.
+│ total         │ 180 │ 2586   │ 5071 │ 6974  │ 2698 │
+Volley is up
+=== 05:51:35 open-room15-2
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/open-room15-2.json
+│ total   │ 180 │ 3545   │ 8231 │ 12033 │ 3933 │
+Volley is up
+=== 05:55:57 crowd-2000-2
+exit 0
+2000 phones for 4 minutes. /home/bench/results/old/crowd-2000-2.json
+ "outcomes": {
+ "slowedDown": 17359,
+=== 06:02:58 all done
+##### round 3: old
+Volley is up
+=== 06:03:05 slides-room15-3
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room15-3.js
+│ total            │ 225 │ 2471   │ 5093 │ 7511  │ 2529 │
+Volley is up
+=== 06:10:03 answers-room15-3
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/answers-room15-3.
+│ total         │ 180 │ 2336   │ 4388 │ 6137  │ 2437 │
+Volley is up
+=== 06:14:12 open-room15-3
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/old/open-room15-3.json
+│ total   │ 180 │ 4083   │ 8393 │ 10471 │ 4203 │
+Volley is up
+=== 06:18:34 crowd-2000-3
+exit 0
+2000 phones for 4 minutes. /home/bench/results/old/crowd-2000-3.json
+ "outcomes": {
+ "slowedDown": 17060,
+=== 06:25:35 all done
+##### round 3: new
+Volley is up
+=== 06:25:42 slides-room15-3
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room15-3.js
+│ total            │ 225 │ 547    │ 1025 │ 1068  │ 551  │
+Volley is up
+=== 06:29:53 answers-room15-3
+exit 0
+answers, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/answers-room15-3.
+│ total         │ 180 │ 498    │ 968 │ 1029  │ 515  │
+Volley is up
+=== 06:31:49 open-room15-3
+exit 0
+open, 15 other phones: 180 timed, 0 never appeared. Milliseconds. /home/bench/results/new/open-room15-3.json
+│ total   │ 180 │ 4179   │ 8090 │ 10103 │ 4436 │
+Volley is up
+=== 06:36:23 crowd-2000-3
+exit 0
+2000 phones for 4 minutes. /home/bench/results/new/crowd-2000-3.json
+ "outcomes": {
+ "slowedDown": 17047,
+=== 06:43:23 all done
+##### other room sizes: old
+Volley is up
+=== 06:43:31 slides-one-copy
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-one-copy.js
+│ total            │ 225 │ 1374   │ 2104 │ 2463  │ 1337 │
+Volley is up
+=== 06:48:45 slides-room50
+exit 0
+slides, 50 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room50.json
+│ total            │ 225 │ 1629   │ 2977 │ 4302  │ 1677 │
+Volley is up
+=== 06:54:31 slides-room200
+exit 0
+slides, 200 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room200.js
+│ total            │ 225 │ 1209   │ 2102 │ 2676  │ 1271 │
+Volley is up
+=== 06:59:28 slides-room0
+exit 0
+slides, 0 other phones: 24 timed, 0 never appeared. Milliseconds. /home/bench/results/old/slides-room0.json
+│ total            │ 24 │ 1367   │ 7899 │ 8617  │ 2255 │
+=== 07:00:36 all done
+##### other room sizes: new
+Volley is up
+=== 07:00:43 slides-one-copy
+exit 0
+slides, 15 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-one-copy.js
+│ total            │ 225 │ 587    │ 996 │ 1152  │ 572  │
+Volley is up
+=== 07:04:48 slides-room50
+exit 0
+slides, 50 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room50.json
+│ total            │ 225 │ 547    │ 993 │ 1101  │ 564  │
+Volley is up
+=== 07:08:51 slides-room200
+exit 0
+slides, 200 other phones: 225 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room200.js
+│ total            │ 225 │ 592    │ 1014 │ 1080  │ 570  │
+Volley is up
+=== 07:12:54 slides-room0
+exit 0
+slides, 0 other phones: 24 timed, 0 never appeared. Milliseconds. /home/bench/results/new/slides-room0.json
+│ total            │ 24 │ 429    │ 995 │ 1003  │ 560  │
+=== 07:13:27 all done
+=== 07:13:27 compared

@@ -1,0 +1,406 @@
+{
+ "delays": {
+  "slides, 15 phones": {
+   "timed": 675,
+   "typical": 2476,
+   "slowest 5% at least": 5002,
+   "worst": 7097,
+   "mean": 2606,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 8,
+    "waitForNextCheck": 507,
+    "oldCopyServed": 2022,
+    "stateRequest": 5,
+    "slideRequest": 8,
+    "drawing": 55
+   }
+  },
+  "slides, 0 phones": {
+   "timed": 24,
+   "typical": 1374,
+   "slowest 5% at least": 5051,
+   "worst": 6435,
+   "mean": 2018,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 10,
+    "waitForNextCheck": 488,
+    "oldCopyServed": 1458,
+    "stateRequest": 8,
+    "slideRequest": 8,
+    "drawing": 46
+   }
+  },
+  "slides, 50 phones": {
+   "timed": 225,
+   "typical": 1619,
+   "slowest 5% at least": 2949,
+   "worst": 3698,
+   "mean": 1608,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 8,
+    "waitForNextCheck": 525,
+    "oldCopyServed": 1013,
+    "stateRequest": 5,
+    "slideRequest": 7,
+    "drawing": 51
+   }
+  },
+  "slides, 200 phones": {
+   "timed": 225,
+   "typical": 1268,
+   "slowest 5% at least": 2072,
+   "worst": 2995,
+   "mean": 1273,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 7,
+    "waitForNextCheck": 529,
+    "oldCopyServed": 671,
+    "stateRequest": 4,
+    "slideRequest": 8,
+    "drawing": 53
+   }
+  },
+  "slides, 15 phones, one saved copy": {
+   "timed": 225,
+   "typical": 1359,
+   "slowest 5% at least": 2335,
+   "worst": 2832,
+   "mean": 1344,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 8,
+    "waitForNextCheck": 493,
+    "oldCopyServed": 782,
+    "stateRequest": 5,
+    "slideRequest": 8,
+    "drawing": 47
+   }
+  },
+  "slides, 15 phones, good Wi-Fi": {
+   "timed": 225,
+   "typical": 2580,
+   "slowest 5% at least": 5047,
+   "worst": 6432,
+   "mean": 2716,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 31,
+    "waitForNextCheck": 501,
+    "oldCopyServed": 2031,
+    "stateRequest": 25,
+    "slideRequest": 28,
+    "drawing": 99
+   }
+  },
+  "slides, 15 phones, poor Wi-Fi": {
+   "timed": 225,
+   "typical": 3388,
+   "slowest 5% at least": 5534,
+   "worst": 7128,
+   "mean": 3454,
+   "missed": 0,
+   "steps": {
+    "hostRequest": 198,
+    "waitForNextCheck": 499,
+    "oldCopyServed": 1916,
+    "stateRequest": 171,
+    "slideRequest": 169,
+    "drawing": 501
+   }
+  },
+  "answers, 15 phones": {
+   "timed": 540,
+   "typical": 2415,
+   "slowest 5% at least": 4551,
+   "worst": 6849,
+   "mean": 2489,
+   "missed": 0
+  },
+  "phone says Sent": {
+   "timed": 540,
+   "typical": 16,
+   "slowest 5% at least": 26,
+   "worst": 98,
+   "mean": 18,
+   "missed": 0
+  },
+  "open, 15 phones": {
+   "timed": 540,
+   "typical": 3834,
+   "slowest 5% at least": 7817,
+   "worst": 12943,
+   "mean": 4119,
+   "missed": 0
+  }
+ },
+ "crowds": {
+  "200": {
+   "tried": 3556,
+   "saved": 3554,
+   "refused": 0,
+   "tooLate": 2,
+   "refused %": 0,
+   "answer request ms, typical": 6,
+   "95%": 9,
+   "worst": 180,
+   "server CPU %": 3.3,
+   "memory MB": 191,
+   "state a second from phones": 68,
+   "reaching the app": 16.23,
+   "saved but phone told no": 0
+  },
+  "500": {
+   "tried": 8927,
+   "saved": 8919,
+   "refused": 0,
+   "tooLate": 8,
+   "refused %": 0,
+   "answer request ms, typical": 6,
+   "95%": 10,
+   "worst": 70,
+   "server CPU %": 4.5,
+   "memory MB": 224,
+   "state a second from phones": 168,
+   "reaching the app": 19.25,
+   "saved but phone told no": 0
+  },
+  "1000": {
+   "tried": 18034,
+   "saved": 17292,
+   "refused": 721,
+   "tooLate": 21,
+   "refused %": 4,
+   "answer request ms, typical": 5,
+   "95%": 15,
+   "worst": 138,
+   "server CPU %": 6.3,
+   "memory MB": 240,
+   "state a second from phones": 334,
+   "reaching the app": 20.44,
+   "saved but phone told no": 10
+  },
+  "2000": {
+   "tried": 35916,
+   "saved": 23689,
+   "refused": 12162,
+   "tooLate": 65,
+   "refused %": 33.9,
+   "answer request ms, typical": 4,
+   "95%": 338,
+   "worst": 2135,
+   "server CPU %": 11.2,
+   "memory MB": 300,
+   "state a second from phones": 668,
+   "reaching the app": 21.03,
+   "saved but phone told no": 58
+  }
+ },
+ "cost": {
+  "Phone opens the room page": {
+   "app CPU ms": 0.83,
+   "whole ms": 0.47,
+   "database ms": 0,
+   "database calls": 0,
+   "rows read": 0,
+   "rows written": 0,
+   "pages": 0,
+   "log bytes": 0,
+   "reply bytes": 2473
+  },
+  "Phone joins": {
+   "app CPU ms": 0.58,
+   "whole ms": 0.33,
+   "database ms": 0,
+   "database calls": 0,
+   "rows read": 0,
+   "rows written": 0,
+   "pages": 0,
+   "log bytes": 0,
+   "reply bytes": 15
+  },
+  "State: word cloud, 120 words": {
+   "app CPU ms": 1.05,
+   "whole ms": 2.09,
+   "database ms": 1.373,
+   "database calls": 1,
+   "rows read": 124,
+   "rows written": 0,
+   "pages": 46,
+   "log bytes": 0,
+   "reply bytes": 1644
+  },
+  "State: poll": {
+   "app CPU ms": 0.93,
+   "whole ms": 1.81,
+   "database ms": 1.21,
+   "database calls": 1,
+   "rows read": 9,
+   "rows written": 0,
+   "pages": 31,
+   "log bytes": 0,
+   "reply bytes": 383
+  },
+  "State: Q&A, 60 questions": {
+   "app CPU ms": 0.85,
+   "whole ms": 1.89,
+   "database ms": 1.314,
+   "database calls": 1,
+   "rows read": 164,
+   "rows written": 0,
+   "pages": 41,
+   "log bytes": 0,
+   "reply bytes": 2792
+  },
+  "Answer: a new word": {
+   "app CPU ms": 1.43,
+   "whole ms": 3.97,
+   "database ms": 0.811,
+   "database calls": 1,
+   "rows read": 11,
+   "rows written": 6,
+   "pages": 129,
+   "log bytes": 2208,
+   "reply bytes": 24
+  },
+  "Answer: the same word": {
+   "app CPU ms": 1.47,
+   "whole ms": 4.09,
+   "database ms": 1.024,
+   "database calls": 1,
+   "rows read": 9,
+   "rows written": 6,
+   "pages": 124,
+   "log bytes": 1901,
+   "reply bytes": 24
+  },
+  "Answer: a poll vote": {
+   "app CPU ms": 1.42,
+   "whole ms": 3.72,
+   "database ms": 0.627,
+   "database calls": 1,
+   "rows read": 12.9,
+   "rows written": 6,
+   "pages": 127,
+   "log bytes": 2059,
+   "reply bytes": 24
+  },
+  "Answer: a question": {
+   "app CPU ms": 1.27,
+   "whole ms": 3.72,
+   "database ms": 0.691,
+   "database calls": 1,
+   "rows read": 18,
+   "rows written": 6,
+   "pages": 132,
+   "log bytes": 2007,
+   "reply bytes": 24
+  },
+  "Upvote a question": {
+   "app CPU ms": 1.4,
+   "whole ms": 3.5,
+   "database ms": 0.483,
+   "database calls": 1,
+   "rows read": 12,
+   "rows written": 5,
+   "pages": 58,
+   "log bytes": 1265,
+   "reply bytes": 38
+  },
+  "State: a slide": {
+   "app CPU ms": 0.68,
+   "whole ms": 2.07,
+   "database ms": 1.488,
+   "database calls": 1,
+   "rows read": 7,
+   "rows written": 0,
+   "pages": 36,
+   "log bytes": 0,
+   "reply bytes": 343
+  },
+  "Projector fetches a slide": {
+   "app CPU ms": 0.97,
+   "whole ms": 0.84,
+   "database ms": 0.271,
+   "database calls": 1,
+   "rows read": 5,
+   "rows written": 0,
+   "pages": 10,
+   "log bytes": 0,
+   "reply bytes": 10733
+  },
+  "Host presses Next or Back": {
+   "app CPU ms": 1.16,
+   "whole ms": 2.93,
+   "database ms": 0.326,
+   "database calls": 2,
+   "rows read": 96.6,
+   "rows written": 1,
+   "pages": 34,
+   "log bytes": 504,
+   "reply bytes": 29
+  },
+  "Control page refresh, 86-step talk": {
+   "app CPU ms": 1.04,
+   "whole ms": 1.94,
+   "database ms": 1.095,
+   "database calls": 2,
+   "rows read": 94,
+   "rows written": 0,
+   "pages": 32,
+   "log bytes": 0,
+   "reply bytes": 936
+  },
+  "Control page refresh, one activity": {
+   "app CPU ms": 1.33,
+   "whole ms": 2.77,
+   "database ms": 1.853,
+   "database calls": 2,
+   "rows read": 429,
+   "rows written": 0,
+   "pages": 36,
+   "log bytes": 0,
+   "reply bytes": 5839
+  },
+  "Projector opens the big-screen page": {
+   "app CPU ms": 2.07,
+   "whole ms": 1.24,
+   "database ms": 0,
+   "database calls": 0,
+   "rows read": 0,
+   "rows written": 0,
+   "pages": 0,
+   "log bytes": 0,
+   "reply bytes": 6225
+  }
+ },
+ "ceiling": {
+  "rooms": {
+   "1 at once": 393,
+   "3 at once": 769,
+   "10 at once": 2094,
+   "30 at once": 3178
+  },
+  "one-room": {
+   "1 at once": 379,
+   "3 at once": 408,
+   "10 at once": 239,
+   "30 at once": 158
+  },
+  "one-option": {
+   "1 at once": 177,
+   "3 at once": 394,
+   "10 at once": 290,
+   "30 at once": 159
+  },
+  "one-word": {
+   "1 at once": 335,
+   "3 at once": 344,
+   "10 at once": 242,
+   "30 at once": 152
+  }
+ }
+}

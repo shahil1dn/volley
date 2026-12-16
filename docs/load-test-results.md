@@ -1,6 +1,7 @@
 # A10 load test: measured results
 
-**A10 PASSED, 2026-10-12.** This file owns the measured numbers. ARCHITECTURE §10 uses them for the
+**A10 PASSED, 2026-10-12**, and again once slides and the phone remote were in, on 6 and 7 Dec 2026 (see "Re-runs"). This file
+owns the measured numbers. ARCHITECTURE §10 uses them for the
 free-tier budget and points here; `docs/volley-plan.md` ticks A10 and points here. How to run the test again
 is `docs/load-test.md`.
 
@@ -105,3 +106,27 @@ Other function calls in run 2: answers 4.9 a second and host pages 0.6 a second.
   ARCHITECTURE §10 keeps those as estimates, now scaled from these call counts.
 - Vercel's own flood protection and the monthly allowances were not tested; the run used a small fraction
   of the allowances (about 58,000 state requests and 2,400 answers across both runs).
+
+## Re-runs with slides and the phone remote (6 and 7 Dec 2026)
+
+Same script and procedure, 200 phones for 4 minutes, on the **test** database, against previews with Vercel's
+login switched off for the run only and back on straight after. The 6 Dec run was on the first version with slides; the
+7 Dec run was after migrations 0022 to 0025 changed how answers are saved and what the state holds.
+
+| | 6 Dec | 7 Dec |
+|---|---|---|
+| Measured window | 2026-12-06T18:30:16.114Z to 18:34:16.626Z | 2026-12-07T01:37:58.109Z to 01:41:58.570Z |
+| Seed | not recorded | 244003366 |
+| Submits | 1,194, stored 1,191, **failed 0** (3 upvotes refused by rule, 409) | 1,213, stored 1,213, **failed 0** |
+| Lost replies resent with the same id | 9 | 15 |
+| "Slow down" notices | 0 | 0 |
+| Answers a second | 4.95 | 5.04 |
+| Stored counts: words, votes, questions, upvotes | 393/393, 200/200, 224/224, 374/374 | 399/399, 200/200, 223/223, 391/391 |
+| State replies from the cache (HIT or STALE) | all 16,267 | all 16,265 |
+| State latency p50 / p95 / max (ms) | 31 / 95 / 549 | 30 / 49 / 547 |
+| State function calls a second (lower to upper bound, `npm run load-logs`) | 13.08 to 19.6 | 12.15 to 16.6 |
+| Other function calls a second | 5.6 | 5.7 |
+| Result | **PASS**, within 15 + 4.95 at the upper bound | **PASS**, within 15 + 5.04 at the upper bound |
+
+The 6 Dec upper bound left 0.35 a second of margin, higher than October's runs for no reason found (slides don't
+touch the state route or its cache headers). The 7 Dec run came in lower.

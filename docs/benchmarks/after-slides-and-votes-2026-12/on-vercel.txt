@@ -1,0 +1,30 @@
+Slides timed on Vercel itself, 16 December 2026: a private preview in London, on the test database.
+Three runs, six rooms at a time, 15 polling phones in each. Half the projectors asked at the address phones share (before
+ADR-025), half at their own (after), at the same time. Screens, phones and presses all came from one Mac. Milliseconds.
+Each run: scripts/bench/delays.ts slides --old-too --rooms 3 --crowd 15, started as scripts/bench/preview-pass.mjs says.
+
+before: 675 slides, 0 of 765 presses never appeared, 279 slides held up by an old copy, 67 over 2 s
+                     typical  1 in 20  worst   mean
+  total                 1089     2299   4019   1181
+  hostRequest             55      149    321     75
+  waitForNextCheck       487      949   1000    492
+  oldCopyServed            0     1999   3000    474
+  stateRequest            26      101    377     40
+  slideRequest            37      115    650     49
+  drawing                 42      122    168     50
+
+after: 675 slides, 0 of 765 presses never appeared, 0 slides held up by an old copy, 0 over 2 s
+                     typical  1 in 20  worst   mean
+  total                  659     1116   1961    658
+  hostRequest             59      140    371     75
+  waitForNextCheck       426      894    963    431
+  oldCopyServed            0        0      0      0
+  stateRequest            38      117    469     55
+  slideRequest            35      116    334     47
+  drawing                 40      126    290     51
+
+How Vercel kept the copies (x-vercel-cache and age, one request after another, one room):
+  shared address            MISS age 0, then HIT age 0
+  ?second=A                 MISS age 0, then STALE age 1
+  ?second=B                 MISS age 0, then HIT age 0
+  after 5 s with no requests: shared address STALE age 6, new ?second MISS age 0

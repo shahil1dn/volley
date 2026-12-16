@@ -1,0 +1,188 @@
+{
+ "delays": {
+  "slides, 15 phones": {
+   "old": {
+    "timed": 675,
+    "typical": 2454,
+    "slowest 5% at least": 5163,
+    "worst": 7553,
+    "mean": 2574,
+    "missed": 0
+   },
+   "new": {
+    "timed": 675,
+    "typical": 569,
+    "slowest 5% at least": 1007,
+    "worst": 1090,
+    "mean": 564,
+    "missed": 0
+   }
+  },
+  "slides, 50 phones": {
+   "old": {
+    "timed": 225,
+    "typical": 1629,
+    "slowest 5% at least": 2977,
+    "worst": 4302,
+    "mean": 1677,
+    "missed": 0
+   },
+   "new": {
+    "timed": 225,
+    "typical": 547,
+    "slowest 5% at least": 993,
+    "worst": 1101,
+    "mean": 564,
+    "missed": 0
+   }
+  },
+  "slides, 200 phones": {
+   "old": {
+    "timed": 225,
+    "typical": 1209,
+    "slowest 5% at least": 2102,
+    "worst": 2676,
+    "mean": 1271,
+    "missed": 0
+   },
+   "new": {
+    "timed": 225,
+    "typical": 592,
+    "slowest 5% at least": 1014,
+    "worst": 1080,
+    "mean": 570,
+    "missed": 0
+   }
+  },
+  "slides, 0 phones": {
+   "old": {
+    "timed": 24,
+    "typical": 1367,
+    "slowest 5% at least": 7899,
+    "worst": 8617,
+    "mean": 2255,
+    "missed": 0
+   },
+   "new": {
+    "timed": 24,
+    "typical": 429,
+    "slowest 5% at least": 995,
+    "worst": 1003,
+    "mean": 560,
+    "missed": 0
+   }
+  },
+  "slides, 15 phones, one saved copy": {
+   "old": {
+    "timed": 225,
+    "typical": 1374,
+    "slowest 5% at least": 2104,
+    "worst": 2463,
+    "mean": 1337,
+    "missed": 0
+   },
+   "new": {
+    "timed": 225,
+    "typical": 587,
+    "slowest 5% at least": 996,
+    "worst": 1152,
+    "mean": 572,
+    "missed": 0
+   }
+  },
+  "answers, 15 phones": {
+   "old": {
+    "timed": 540,
+    "typical": 2469,
+    "slowest 5% at least": 4670,
+    "worst": 6974,
+    "mean": 2554,
+    "missed": 0
+   },
+   "new": {
+    "timed": 540,
+    "typical": 503,
+    "slowest 5% at least": 963,
+    "worst": 1039,
+    "mean": 511,
+    "missed": 0
+   }
+  },
+  "open, 15 phones": {
+   "old": {
+    "timed": 540,
+    "typical": 3856,
+    "slowest 5% at least": 8211,
+    "worst": 12458,
+    "mean": 4132,
+    "missed": 0
+   },
+   "new": {
+    "timed": 540,
+    "typical": 4048,
+    "slowest 5% at least": 8095,
+    "worst": 10162,
+    "mean": 4278,
+    "missed": 0
+   }
+  }
+ },
+ "sent": {
+  "old": {
+   "timed": 540,
+   "typical": 16,
+   "slowest 5% at least": 29,
+   "worst": 101,
+   "mean": 18
+  },
+  "new": {
+   "timed": 540,
+   "typical": 17,
+   "slowest 5% at least": 40,
+   "worst": 106,
+   "mean": 20
+  }
+ },
+ "oldCopies": {
+  "old": 2016,
+  "new": 0
+ },
+ "crowds": {
+  "old": {
+   "tried": 35907,
+   "refused": 12277,
+   "refused %": 34.2,
+   "refused %, each run": "36.6 / 34.6 / 31.4",
+   "saved but told no: words": 24,
+   "votes": 8,
+   "questions": 10,
+   "upvotes": 25,
+   "server CPU %, each run": "11.2 / 11.2 / 11.3"
+  },
+  "new": {
+   "tried": 35864,
+   "refused": 11338,
+   "refused %": 31.6,
+   "refused %, each run": "31.0 / 31.1 / 32.7",
+   "saved but told no: words": 2,
+   "votes": 0,
+   "questions": 0,
+   "upvotes": 17,
+   "server CPU %, each run": "10.2 / 11.3 / 10.9"
+  }
+ },
+ "appChecks": {
+  "15 phones": {
+   "old": 13.5,
+   "new": 14.8
+  },
+  "50 phones": {
+   "old": 27.1,
+   "new": 29.9
+  },
+  "200 phones": {
+   "old": 48,
+   "new": 49.5
+  }
+ }
+}

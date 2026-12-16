@@ -1,0 +1,12 @@
+KHP2X get_state run 1: latency average = 1.847 ms
+KHP2X bench_state_kept_plan run 1: latency average = 0.496 ms
+KHP2X get_state run 2: latency average = 1.860 ms
+KHP2X bench_state_kept_plan run 2: latency average = 0.498 ms
+KHP2X get_state run 3: latency average = 1.854 ms
+KHP2X bench_state_kept_plan run 3: latency average = 0.493 ms
+TTAPR get_state run 1: latency average = 1.616 ms
+TTAPR bench_state_kept_plan run 1: latency average = 0.264 ms
+TTAPR get_state run 2: latency average = 1.556 ms
+TTAPR bench_state_kept_plan run 2: latency average = 0.263 ms
+TTAPR get_state run 3: latency average = 1.558 ms
+TTAPR bench_state_kept_plan run 3: latency average = 0.273 ms

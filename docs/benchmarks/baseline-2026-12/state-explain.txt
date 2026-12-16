@@ -1,0 +1,198 @@
+ code  | answers | items 
+-------+---------+-------
+ XYCSZ |       0 |    86
+(1 row)
+
+first call on a new connection, then repeats (ms, whole statement)
+Timing is on.
+ length 
+--------
+    382
+(1 row)
+
+Time: 4.874 ms
+ length 
+--------
+    382
+(1 row)
+
+Time: 1.857 ms
+ length 
+--------
+    382
+(1 row)
+
+Time: 1.703 ms
+ length 
+--------
+    382
+(1 row)
+
+Time: 1.473 ms
+ length 
+--------
+    382
+(1 row)
+
+Time: 1.425 ms
+ length 
+--------
+    382
+(1 row)
+
+Time: 1.413 ms
+Timing is off.
+LOAD
+SET
+SET
+SET
+SET
+SET
+psql:/tmp/explain.sql:19: LOG:  duration: 0.044 ms  plan:
+Query Text: coalesce(
+				(select jsonb_object_agg(k, public.without_keys(v, secret_keys))
+				 from jsonb_each(doc) as e(k, v) where k <> all (secret_keys)),
+				'{}'::jsonb)
+Result  (cost=24.99..25.00 rows=1 width=32) (actual time=0.043..0.043 rows=1 loops=1)
+  Buffers: shared hit=2
+  InitPlan 1
+    ->  Aggregate  (cost=24.98..24.99 rows=1 width=32) (actual time=0.041..0.042 rows=1 loops=1)
+          Buffers: shared hit=2
+          ->  Function Scan on jsonb_each e  (cost=0.00..2.25 rows=90 width=64) (actual time=0.030..0.030 rows=1 loops=1)
+                Filter: (k <> ALL ($2))
+                Rows Removed by Filter: 2
+                Buffers: shared hit=2
+psql:/tmp/explain.sql:19: LOG:  duration: 0.346 ms  plan:
+Query Text: 
+Query Parameters: $1 = 'XYCSZ'
+Result  (cost=114.62..114.63 rows=1 width=32) (actual time=0.341..0.345 rows=1 loops=1)
+  Buffers: shared hit=15
+  InitPlan 12
+    ->  Hash Right Join  (cost=8.18..114.62 rows=1 width=32) (actual time=0.312..0.343 rows=1 loops=1)
+          Hash Cond: ((i.deck_id = r.deck_id) AND (i."position" = r.current_position))
+          Buffers: shared hit=15
+          ->  Seq Scan on deck_items i  (cost=0.00..2.86 rows=86 width=75) (actual time=0.005..0.014 rows=86 loops=1)
+                Buffers: shared hit=2
+          ->  Hash  (cost=8.17..8.17 rows=1 width=156) (actual time=0.009..0.010 rows=1 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                Buffers: shared hit=2
+                ->  Index Scan using runs_code_key on runs r  (cost=0.15..8.17 rows=1 width=156) (actual time=0.007..0.007 rows=1 loops=1)
+                      Index Cond: (code = $1)
+                      Buffers: shared hit=2
+          SubPlan 1
+            ->  Nested Loop  (cost=0.30..16.36 rows=1 width=32) (actual time=0.004..0.005 rows=1 loops=1)
+                  Buffers: shared hit=4
+                  ->  Index Scan using decks_pkey on decks d  (cost=0.15..8.17 rows=1 width=16) (actual time=0.001..0.002 rows=1 loops=1)
+                        Index Cond: (id = r.deck_id)
+                        Buffers: shared hit=2
+                  ->  Index Scan using hosts_pkey on hosts h  (cost=0.15..8.17 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=1)
+                        Index Cond: (user_id = d.host_id)
+                        Buffers: shared hit=2
+          SubPlan 2
+            ->  Aggregate  (cost=8.18..8.19 rows=1 width=32) (actual time=0.007..0.007 rows=1 loops=1)
+                  Buffers: shared hit=1
+                  ->  Limit  (cost=0.14..8.17 rows=1 width=36) (actual time=0.005..0.006 rows=0 loops=1)
+                        Buffers: shared hit=1
+                        ->  Index Only Scan using tallies_visible_top_idx on tallies  (cost=0.14..8.17 rows=1 width=36) (actual time=0.005..0.005 rows=0 loops=1)
+                              Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                              Filter: ((i.type <> 'feedback'::text) OR (key <> 'n'::text))
+                              Heap Fetches: 0
+                              Buffers: shared hit=1
+          SubPlan 3
+            ->  Index Scan using tallies_word_key_idx on tallies t  (cost=0.15..8.17 rows=1 width=4) (never executed)
+                  Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                  Filter: (key = 'n'::text)
+          SubPlan 4
+            ->  Aggregate  (cost=8.17..8.18 rows=1 width=4) (never executed)
+                  ->  Index Scan using tallies_word_key_idx on tallies t_1  (cost=0.15..8.17 rows=1 width=4) (never executed)
+                        Index Cond: ((run_id = r.id) AND (item_id = i.id))
+          SubPlan 5
+            ->  Aggregate  (cost=8.15..8.16 rows=1 width=32) (never executed)
+                  ->  Limit  (cost=0.12..8.14 rows=1 width=52) (never executed)
+                        ->  Index Scan using questions_main_list_idx on questions  (cost=0.12..8.14 rows=1 width=52) (never executed)
+                              Index Cond: ((run_id = r.id) AND (item_id = i.id))
+          SubPlan 6
+            ->  Index Scan using questions_on_screen_idx on questions q  (cost=0.12..8.15 rows=1 width=32) (never executed)
+                  Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                  Filter: (NOT hidden)
+          SubPlan 7
+            ->  Aggregate  (cost=8.16..8.17 rows=1 width=8) (never executed)
+                  ->  Limit  (cost=0.12..8.14 rows=1 width=24) (never executed)
+                        ->  Index Scan using questions_main_list_idx on questions q_1  (cost=0.12..8.14 rows=1 width=24) (never executed)
+                              Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                              Filter: (NOT on_screen)
+          SubPlan 9
+            ->  Index Scan using questions_on_screen_idx on questions cur  (cost=0.12..16.31 rows=1 width=4) (never executed)
+                  Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                  Filter: (NOT hidden)
+                  SubPlan 8
+                    ->  Aggregate  (cost=8.15..8.16 rows=1 width=4) (never executed)
+                          ->  Index Scan using questions_shown_seq_idx on questions q_2  (cost=0.12..8.15 rows=1 width=0) (never executed)
+                                Index Cond: ((run_id = r.id) AND (item_id = i.id) AND (shown_seq <= cur.shown_seq))
+                                Filter: (NOT hidden)
+          SubPlan 10
+            ->  Aggregate  (cost=8.17..8.18 rows=1 width=4) (never executed)
+                  ->  Index Scan using questions_run_id_item_id_idx on questions q_3  (cost=0.15..8.17 rows=1 width=0) (never executed)
+                        Index Cond: ((run_id = r.id) AND (item_id = i.id))
+                        Filter: ((NOT hidden) AND ((shown_seq IS NOT NULL) OR (NOT answered)))
+          SubPlan 11
+            ->  Aggregate  (cost=12.71..12.72 rows=1 width=32) (actual time=0.011..0.011 rows=1 loops=1)
+                  Buffers: shared hit=2
+                  ->  Limit  (cost=12.68..12.69 rows=4 width=36) (actual time=0.010..0.010 rows=0 loops=1)
+                        Buffers: shared hit=2
+                        ->  Sort  (cost=12.68..12.69 rows=4 width=36) (actual time=0.010..0.010 rows=0 loops=1)
+                              Sort Key: players.score DESC, players.nickname
+                              Sort Method: quicksort  Memory: 25kB
+                              Buffers: shared hit=2
+                              ->  Bitmap Heap Scan on players  (cost=4.18..12.64 rows=4 width=36) (actual time=0.007..0.007 rows=0 loops=1)
+                                    Recheck Cond: (run_id = r.id)
+                                    Buffers: shared hit=2
+                                    ->  Bitmap Index Scan on players_run_id_score_idx  (cost=0.00..4.18 rows=4 width=0) (actual time=0.001..0.001 rows=0 loops=1)
+                                          Index Cond: (run_id = r.id)
+                                          Buffers: shared hit=2
+psql:/tmp/explain.sql:19: LOG:  duration: 1.821 ms  plan:
+Query Text: select length(public.get_state('XYCSZ')::text);
+Result  (cost=0.00..0.27 rows=1 width=4) (actual time=1.818..1.818 rows=1 loops=1)
+  Buffers: shared hit=92
+ length 
+--------
+    382
+(1 row)
+
+SET
+SET
+SET
+SET
+ reset 
+-------
+ t
+(1 row)
+
+ count 
+-------
+     1
+(1 row)
+
+ count 
+-------
+     1
+(1 row)
+
+ count 
+-------
+     1
+(1 row)
+
+ count 
+-------
+     1
+(1 row)
+
+ toplevel | calls | plan_ms | run_ms |                                 query                                  
+----------+-------+---------+--------+------------------------------------------------------------------------
+ t        |     4 |   0.018 |  1.292 | select count(public.get_state($1)) from generate_series($2,$3)
+ t        |     1 |   0.000 |  0.254 | select pg_stat_statements_reset() is not null as reset
+ f        |     4 |   0.000 |  0.044 | coalesce( (select jsonb_object_agg(k, public.without_keys(v, secret_ke
+ t        |     0 |   0.062 |  0.000 | select toplevel, calls, round((total_plan_time/greatest(plans,$1))::nu
+(4 rows)
+
