@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { HostLogin } from './load-guard.ts';
 import type { Route, Sample } from './load-report.ts';
+import { projectorStateUrl } from '../../src/lib/room-client.ts';
 
 export type LoadConfig = {
 	base: URL;
@@ -282,7 +283,7 @@ export async function runLoad(config: LoadConfig): Promise<LoadResult> {
 	}
 
 	const phones = Array.from({ length: config.phones }, () => runPhone());
-	const projectors = Array.from({ length: config.projectors }, () => runPoller(config.projectorPollMs, () => http('state', `/api/r/${code}/state`, {}, (text) => json(text)?.serverNow)));
+	const projectors = Array.from({ length: config.projectors }, () => runPoller(config.projectorPollMs, () => http('state', projectorStateUrl(code, Date.now()), {}, (text) => json(text)?.serverNow)));
 	const hostPoller = runPoller(config.hostPollMs, hostView);
 
 	// ---- the host's timeline ----

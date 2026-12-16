@@ -49,6 +49,13 @@ export function isNewer(current: RoomState | null, next: RoomState): boolean {
 	return !current || next.version >= current.version;
 }
 
+// The projector's address for the state. The edge keeps several copies per address and can serve old ones
+// for seconds after the host's press, so the projector uses a new address every second: nothing old is kept
+// there, and other screens asking in the same second still share its copies (ADR-025).
+export function projectorStateUrl(code: string, now: number): string {
+	return `/api/r/${code}/state?second=${Math.floor(now / 1000)}`;
+}
+
 // The vote count the server returned for this phone's own upvote, shown at once
 // instead of waiting for the next poll. `at` is when that reply arrived.
 export type OwnCount = { votes: number; at: number };

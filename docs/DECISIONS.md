@@ -983,3 +983,33 @@ reproduced before being fixed. Migration 0026.
   with or without 0027. Undoing it is running 0010's `vote_question` again and deleting 0027's row.
 - **Not covered**: Open, Close and Show results still act on whatever step the session is on, so a second device that
   is behind can press one of those for the wrong step. Show results closes a feedback form for good.
+
+## ADR-025: The projector asks for the room at an address of its own (2026-12-16)
+
+In a room of 15 phones a slide took 2.5 s to show, and 78% of that was the
+projector being handed old copies of the room (`docs/benchmarks/baseline-2026-12.md`). Vercel keeps several copies
+per address, and `stale-while-revalidate` lets each one be served once more after it has gone out of date. The
+smaller the room, the older they get.
+
+- **The projector adds the current second to the address it asks** (`projectorStateUrl`). Nothing was saved there
+  before that second, so it can't be handed anything older. The route ignores the value; only the CDN reads it.
+- **Screens asking in the same second still share copies.** The big-screen page is public (ADR-019), so a hundred
+  people opening it must not cost a hundred calls a second. In a simulation, 500 open screens sent the app 30
+  requests a second, against 21.5 at the shared address and 500 with no saved copies.
+- **It costs up to one call a second per room**, about 7% more app runs in a room of 30 (estimated).
+- **It opens no new way to flood the app**: anyone could already add a made-up value to the address.
+- **If the CDN ever ignored the value, the projector would be as slow as before**, not broken. Vercel's docs say the
+  address is part of what a copy is kept under, and that only static files ignore the part after the `?`
+  (https://vercel.com/docs/caching/cdn-cache/purge, read 16 Dec 2026). **Checked on
+  a private preview the same day: it does keep a copy for each second.**
+- **Phones keep the shared address**, and still hear of a new question about 4 s late (owner's decision, 15 Dec).
+- Rejected: `no-store` for the projector, which loses the sharing; asking the host to sign in on the big screen, which
+  ADR-019 decided against; checking more than once a second, which is for later if this still feels slow.
+- **Another way, for later:** delete the room's copies at each press, with Vercel's cache tags. It would speed up
+  phones too, at almost no cost, but works only on Vercel and needs testing there.
+
+In the same simulation the projector heard of a press in 0.54 s, typically, instead of 2.36 s, and 1.0 s at worst
+instead of 7.0 s. Receipt: `docs/benchmarks/projector-address.txt`, from `scripts/bench/projector-address.mjs`.
+The full benchmark then measured 0.57 s instead of 2.45 s on the two test machines, with 3–10% more checks reaching
+the app (`docs/benchmarks/after-slides-and-votes-2026-12.md`). On Vercel itself the gain was smaller: 0.66 s instead of
+1.09 s, with no slide held up by an old copy, against 279 of 675 (same report).

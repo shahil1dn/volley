@@ -4,7 +4,8 @@ import { CODE_PATTERN } from '$lib/server/host-token';
 import type { RequestHandler } from './$types';
 
 // Every device polls this, so it must be identical for all of them: Vercel's CDN
-// then answers most polls without calling the function (ADR-004).
+// then answers most polls without calling the function (ADR-004). The projector adds
+// the current second to the address, which only the CDN reads (ADR-025).
 export const GET: RequestHandler = async ({ params, setHeaders }) => {
 	if (!CODE_PATTERN.test(params.code)) error(404, 'No such room');
 

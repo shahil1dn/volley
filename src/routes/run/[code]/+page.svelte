@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { connectionLost, isNewer, waitingCount, type RoomState } from '$lib/room-client';
+	import { connectionLost, isNewer, projectorStateUrl, waitingCount, type RoomState } from '$lib/room-client';
 	import { pollBars } from '$lib/poll';
 	import { feedbackResults, formatAverage, formQuestions, pointLabel, ratingLabel, SCALES } from '$lib/feedback';
 	import { centreOut, wordSizeVw } from '$lib/words';
@@ -132,7 +132,7 @@
 
 	async function poll() {
 		try {
-			const response = await fetch(`/api/r/${data.code}/state`);
+			const response = await fetch(projectorStateUrl(data.code, Date.now()));
 			if (response.status === 404) {
 				missing = true;
 				return;

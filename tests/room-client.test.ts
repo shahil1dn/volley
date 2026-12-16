@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionLost, isNewer, keepOwnCount, LOST_AFTER, missedMessage, newSubmitId, OWN_COUNT_MAX_MS, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
+import { connectionLost, isNewer, keepOwnCount, LOST_AFTER, missedMessage, newSubmitId, OWN_COUNT_MAX_MS, projectorStateUrl, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
 
 const state = (version: number) => ({ version }) as RoomState;
 
@@ -9,6 +9,12 @@ test('an older cached state is ignored; the same or newer is shown', () => {
 	assert.equal(isNewer(state(5), state(4)), false);
 	assert.equal(isNewer(state(5), state(5)), true);
 	assert.equal(isNewer(state(5), state(6)), true);
+});
+
+test("the projector's address for the room is new every second, and the same for every screen asking in that second", () => {
+	assert.equal(projectorStateUrl('ABCDE', 5_000), projectorStateUrl('ABCDE', 5_999));
+	assert.notEqual(projectorStateUrl('ABCDE', 5_999), projectorStateUrl('ABCDE', 6_000));
+	assert.notEqual(projectorStateUrl('ABCDE', 5_000), projectorStateUrl('FGHJK', 5_000));
 });
 
 test('the clock offset adds the cache age to the server time', () => {

@@ -99,6 +99,34 @@ test('the next slide replaces the one on screen only once it has loaded; going b
 	await expect(projector.locator('iframe.slide-frame')).toHaveCount(1);
 });
 
+// Vercel keeps several saved copies of the room's state and can hand out one from before the host's press, again
+// and again. Here the worst of that: whatever address is asked for, its first reply is saved and served for ever.
+async function serveOldCopies(page: Page) {
+	const copies = new Map<string, string>();
+	await page.route('**/api/r/*/state*', async (route) => {
+		const address = route.request().url();
+		if (!copies.has(address)) copies.set(address, await (await route.fetch()).text());
+		await route.fulfill({ contentType: 'application/json', body: copies.get(address) });
+	});
+}
+
+test('the projector moves on at its next check, however old the saved copies of the room are', async ({ browser }) => {
+	const { act, projector } = await startRoom(browser, ['Step one', 'Step two'], serveOldCopies);
+	await projector.waitForTimeout(2500); // the first slide has been saved by now
+	await act('next');
+	await expect(onScreen(projector)).toHaveAttribute('srcdoc', /Step two/, { timeout: 3000 });
+});
+
+test('every phone asks for the room at the one shared address, so saved copies answer most of them', async ({ browser }) => {
+	const { projector } = await startRoom(browser, ['Step one']);
+	const phone = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+	const asked: string[] = [];
+	phone.on('request', (request) => /\/api\/r\/\w+\/state/.test(request.url()) && asked.push(request.url()));
+	await phone.goto(projector.url().replace('/run/', '/j/'));
+	await expect.poll(() => asked.length, { timeout: 10_000 }).toBeGreaterThan(2);
+	expect([...new Set(asked)]).toEqual([projector.url().replace('/run/', '/api/r/') + '/state']);
+});
+
 test("a slide that can't be loaded leaves no note behind once the screen goes back to one that can", async ({ browser }) => {
 	const { act, projector } = await startRoom(browser, ['Step one', 'Step two'], async (projector) => {
 		await projector.route('**/api/r/*/slide/1', (route) => route.fulfill({ status: 500, body: '{}' }));

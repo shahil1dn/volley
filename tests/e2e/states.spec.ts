@@ -84,7 +84,7 @@ test('the projector shows Loading before it knows the room, Reconnecting when it
 	const { page: control, code } = await hostWithSession(browser, [{ type: 'Word cloud', question: 'One word?' }]);
 
 	const [loadingContext, loading] = await visitor(browser, { viewport: { width: 1440, height: 900 } });
-	await loadingContext.route('**/api/r/*/state', () => undefined);
+	await loadingContext.route('**/api/r/*/state*', () => undefined);
 	await loading.goto(`/run/${code}`);
 	await expect(loading.getByText('Loading…')).toBeVisible();
 	await expect(loading.getByText('0 answers'), 'no count for a room it has not heard from').toHaveCount(0);
@@ -227,14 +227,14 @@ test('"We can\'t find that room" is not shown together with a connection-lost wa
 	await controlTwo.goto(`/run/${code}/control`);
 	await expect(controlTwo.getByRole('heading', { name: 'One word?' })).toBeVisible();
 
-	for (const context of [phoneContext, projectorContext, controlContext]) await context.route(/\/api\/r\/[A-Z0-9]+\/(state|host)$/, (route) => route.fulfill({ status: 500, body: 'x' }));
+	for (const context of [phoneContext, projectorContext, controlContext]) await context.route(/\/api\/r\/[A-Z0-9]+\/(state|host)(\?|$)/, (route) => route.fulfill({ status: 500, body: 'x' }));
 	await expect(phone.getByRole('status')).toContainText('Connection lost', { timeout: 15_000 });
 	await expect(projector.getByText('Reconnecting…')).toBeVisible({ timeout: 15_000 });
 	await expect(controlTwo.getByRole('status')).toContainText('Connection lost', { timeout: 15_000 });
 
 	for (const context of [phoneContext, projectorContext, controlContext]) {
-		await context.unroute(/\/api\/r\/[A-Z0-9]+\/(state|host)$/);
-		await context.route(/\/api\/r\/[A-Z0-9]+\/(state|host)$/, (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"No such room"}' }));
+		await context.unroute(/\/api\/r\/[A-Z0-9]+\/(state|host)(\?|$)/);
+		await context.route(/\/api\/r\/[A-Z0-9]+\/(state|host)(\?|$)/, (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"No such room"}' }));
 	}
 	await expect(phone.getByRole('heading', { name: "We can't find that room" })).toBeVisible({ timeout: 15_000 });
 	await expect(phone.getByRole('status')).toHaveCount(0);
@@ -247,7 +247,7 @@ test('"We can\'t find that room" is not shown together with a connection-lost wa
 test('the projector shows the join box while the first poll is still slow', async ({ browser }) => {
 	const { code } = await hostWithSession(browser, [{ type: 'Word cloud', question: 'One word?' }]);
 	const [context, projector] = await visitor(browser, { viewport: { width: 1440, height: 900 } });
-	await context.route('**/api/r/*/state', () => undefined);
+	await context.route('**/api/r/*/state*', () => undefined);
 	await projector.goto(`/run/${code}`);
 	await expect(projector.getByText('Loading…')).toBeVisible();
 	await expect(projector.getByRole('img', { name: /QR code/ })).toBeVisible();
