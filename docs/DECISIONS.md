@@ -939,8 +939,9 @@ Previous, in place of "3 more waiting". Migration 0024; the count was corrected 
   answered. A question marked answered before it was ever shown never comes up, so it isn't counted (0025). With
   nothing on screen, no position is shown.
 - **The host's phone counts the same way**, so the phone and the projector agree on "of 5".
-- **Not capped**: `asked` counts every question of the item on each state read, unlike `waiting`'s count that stops
-  at 101. A room's questions are few, and the state is cached for a second at the edge (ADR-004).
+- **Counted exactly up to 1,000 (0028, 2026-12-17).** 200 people with 5 questions each can't ask more. It had no limit,
+  so anyone flooding a room with questions made every read of it slower, and the A11 test for the Q&A caught the whole
+  table being read. Past 1,000 the projector says "1000+".
 
 ## ADR-024: An answer names its question, and Next and Back name their step (2026-12-16)
 

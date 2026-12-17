@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { connectionLost, isNewer, projectorStateUrl, waitingCount, type RoomState } from '$lib/room-client';
+	import { askedCount, connectionLost, isNewer, projectorStateUrl, waitingCount, type RoomState } from '$lib/room-client';
 	import { pollBars } from '$lib/poll';
 	import { feedbackResults, formatAverage, formQuestions, pointLabel, ratingLabel, SCALES } from '$lib/feedback';
 	import { centreOut, wordSizeVw } from '$lib/words';
@@ -62,6 +62,7 @@
 	const dots = $derived(turn !== null && asked <= MOST_DOTS ? Array.from({ length: asked }, (_, d) => d + 1) : []);
 	// A Q&A counts every question asked, answered or not, so the box agrees with "Question 2 of 5".
 	const count = $derived(isQna ? asked : isFeedback || isPoll ? responses : answers);
+	const countText = $derived(isQna ? askedCount(asked) : String(count));
 	const countNoun = $derived(
 		isQna ? (count === 1 ? 'question' : 'questions')
 		: isPoll ? (count === 1 ? 'vote' : 'votes')
@@ -174,7 +175,7 @@
 		{#if ended}
 			<div class="host__join host__join--ended">
 				<p class="host__ended">Session ended</p>
-				{#if !isThanks}<p class="host__count">{count} {countNoun}</p>{/if}
+				{#if !isThanks}<p class="host__count">{countText} {countNoun}</p>{/if}
 			</div>
 		{:else if !missing && !isThanks}
 			<div class="host__join">
@@ -183,7 +184,7 @@
 					<p class="host__joinText">Scan, or go to</p>
 					<p class="host__url" class:host__url--long={address.length > LONG_ADDRESS}>{address}</p>
 					<p class="host__code">{data.code}</p>
-					{#if room}<p class="host__count" aria-live="polite">{count} {countNoun}</p>{/if}
+					{#if room}<p class="host__count" aria-live="polite">{countText} {countNoun}</p>{/if}
 				</div>
 			</div>
 		{/if}
@@ -270,7 +271,7 @@
 							{#each dots as dot (dot)}<li class:qna1__dot--done={dot < turn!} class:qna1__dot--now={dot === turn}></li>{/each}
 						</ol>
 					{/if}
-					{#if turn !== null}<p class="qna1__more">Question {turn} of {asked}</p>{/if}
+					{#if turn !== null}<p class="qna1__more">Question {turn} of {askedCount(asked)}</p>{/if}
 				</div>
 			</section>
 		{:else if waiting > 0}

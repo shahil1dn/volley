@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionLost, isNewer, keepOwnCount, LOST_AFTER, missedMessage, newSubmitId, OWN_COUNT_MAX_MS, projectorStateUrl, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
+import { ASKED_CAP, askedCount, connectionLost, isNewer, keepOwnCount, LOST_AFTER, missedMessage, newSubmitId, OWN_COUNT_MAX_MS, projectorStateUrl, serverClockOffset, stateMadeAt, WAITING_CAP, waitingCount, type RoomState } from '../src/lib/room-client.ts';
 
 const state = (version: number) => ({ version }) as RoomState;
 
@@ -62,6 +62,13 @@ test('the waiting count reads 100 at exactly 100 and 100+ only above it', () => 
 	assert.equal(WAITING_CAP, 100);
 	for (const [waiting, shown] of [[0, '0'], [1, '1'], [99, '99'], [100, '100'], [101, '100+'], [5000, '100+']] as const) {
 		assert.equal(waitingCount(waiting), shown, String(waiting));
+	}
+});
+
+test('the count of questions asked is exact up to 1,000, then says there are more', () => {
+	assert.equal(ASKED_CAP, 1000);
+	for (const [asked, shown] of [[0, '0'], [5, '5'], [1000, '1000'], [1001, '1000+'], [5000, '1000+']] as const) {
+		assert.equal(askedCount(asked), shown, String(asked));
 	}
 });
 

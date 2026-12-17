@@ -125,10 +125,6 @@ npm run build
 npm run test:e2e   # browser test; first run: node_modules/.bin/playwright install chromium
 ```
 
-One database test is known to fail on a database that holds little else: "A11: the Q&A list is read through its
-index". With 5,000 questions in one room and none anywhere else, Postgres reads the whole table to count them
-(ADR-023). A real room holds far fewer questions than that.
-
 ## Licence
 
 MIT. The code is free to use, change and run for your own group. See [`LICENSE`](LICENSE).

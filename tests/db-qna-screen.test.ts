@@ -469,3 +469,25 @@ test('the waiting count reads 100 at exactly 100 and one more above it, and stop
 		assert.equal((await state(s)).waiting, 101, 'still more than 100 after one goes on screen');
 	});
 });
+
+// "of 5" on the projector counts every question, and anyone in the room can ask: it must not count without end (0028).
+test('the count of questions asked is exact at 1,000 and one more above it, and stops counting there', { skip }, async () => {
+	await inRolledBackTransaction(db, async () => {
+		const s = await liveSession();
+		const add = (count: number) =>
+			db.query(
+				`insert into public.questions (run_id, item_id, text)
+				 select r.id, i.id, 'q' || n from public.runs r join public.deck_items i on i.deck_id = r.deck_id, generate_series(1, $2::int) n
+				 where r.id = $1`,
+				[s.runId, count],
+			);
+		await add(1000);
+		assert.equal((await state(s)).asked, 1000, 'every question a full room can ask is counted');
+		await add(1);
+		assert.equal((await state(s)).asked, 1001, 'one more is distinguishable');
+		await add(500);
+		assert.equal((await state(s)).asked, 1001, 'and it stops there');
+		await next(s);
+		assert.deepEqual(await placeOf(s), [1, 1002], 'one that has been up is still counted, on top');
+	});
+});

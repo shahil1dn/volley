@@ -43,6 +43,12 @@ export function waitingCount(waiting: number): string {
 	return waiting > WAITING_CAP ? `${WAITING_CAP}+` : String(waiting);
 }
 
+// The same for every question asked: exact up to 1,000, more than a full room of 200 can ask (0028).
+export const ASKED_CAP = 1000;
+export function askedCount(asked: number): string {
+	return asked > ASKED_CAP ? `${ASKED_CAP}+` : String(asked);
+}
+
 // The state is cached at the edge, so a poll can return an older copy than one
 // already shown. Showing it would make the screen step backwards.
 export function isNewer(current: RoomState | null, next: RoomState): boolean {
